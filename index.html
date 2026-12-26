@@ -1,0 +1,3945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f5f5b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FolioEdit" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <title>FolioEdit — Smart Book Manuscript Editor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+    :root {
+      --bg-app: #f5f3ee;
+      --bg-panel: #ffffff;
+      --bg-paper: #fdfcf9;
+      --border-soft: #e8e4dc;
+      --text-main: #1c1917;
+      --text-muted: #6b655c;
+      --accent: #1f5f5b;
+      --accent-hover: #164946;
+      --accent-soft: #e6f2f1;
+      --pill-bg: rgba(28, 25, 23, 0.05);
+      --pill-active: #ffffff;
+      --shadow-soft: 0 1px 2px rgba(28, 25, 23, 0.06);
+    }
+
+    html.dark, body.dark {
+      --bg-app: #0f1114;
+      --bg-panel: #16191e;
+      --bg-paper: #12151a;
+      --border-soft: #262b33;
+      --text-main: #e6e2da;
+      --text-muted: #9299a5;
+      --accent: #4db3ac;
+      --accent-hover: #62c4bd;
+      --accent-soft: rgba(77, 179, 172, 0.14);
+      --pill-bg: rgba(255, 255, 255, 0.07);
+      --pill-active: #252b35;
+      --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.45);
+      color-scheme: dark;
+    }
+
+    select option {
+      background: var(--bg-panel);
+      color: var(--text-main);
+    }
+
+    .seg-group {
+      background: var(--pill-bg);
+    }
+    .seg-active {
+      background: var(--pill-active);
+      color: var(--text-main);
+      box-shadow: var(--shadow-soft);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+    }
+
+    .app-surface {
+      background: var(--bg-panel);
+      border-color: var(--border-soft);
+    }
+
+    .paper-surface {
+      background: var(--bg-paper);
+      color: var(--text-main);
+    }
+
+    .border-soft {
+      border-color: var(--border-soft);
+    }
+
+    .text-muted {
+      color: var(--text-muted);
+    }
+
+    .font-serif-prose {
+      font-family: 'Lora', Georgia, 'Times New Roman', serif;
+    }
+
+    .font-sans-prose {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Inline edit highlights in Review Mode */
+    mark.issue-hl {
+      border-radius: 3px;
+      padding: 0 2px;
+      cursor: pointer;
+      color: inherit;
+      transition: filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    mark.issue-hl:hover {
+      filter: brightness(0.95);
+    }
+    mark.issue-hl.active-hl {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    mark.hl-grammar { background: rgba(225, 29, 72, 0.16); border-bottom: 2px solid #e11d48; }
+    mark.hl-passive { background: rgba(79, 70, 229, 0.15); border-bottom: 2px solid #4f46e5; }
+    mark.hl-adverb { background: rgba(217, 119, 6, 0.17); border-bottom: 2px solid #d97706; }
+    mark.hl-filter { background: rgba(13, 148, 136, 0.15); border-bottom: 2px solid #0d9488; }
+    mark.hl-wordiness { background: rgba(147, 51, 234, 0.15); border-bottom: 2px solid #9333ea; }
+    mark.hl-long { background: rgba(100, 116, 139, 0.16); border-bottom: 2px dashed #64748b; }
+    mark.hl-echo { background: rgba(2, 132, 199, 0.16); border-bottom: 2px wavy #0284c7; }
+
+    body.dark mark.hl-grammar { background: rgba(244, 63, 94, 0.25); }
+    body.dark mark.hl-passive { background: rgba(99, 102, 241, 0.26); }
+    body.dark mark.hl-adverb { background: rgba(245, 158, 11, 0.24); }
+    body.dark mark.hl-filter { background: rgba(20, 184, 166, 0.24); }
+    body.dark mark.hl-wordiness { background: rgba(168, 85, 247, 0.25); }
+    body.dark mark.hl-long { background: rgba(148, 163, 184, 0.2); }
+    body.dark mark.hl-echo { background: rgba(14, 165, 233, 0.25); }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 113, 108, 0.28); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(120, 113, 108, 0.45); }
+
+    .prose-editor {
+      line-height: 1.82;
+      font-size: 1.06rem;
+      tab-size: 2;
+    }
+
+    /* Story Bible sentence pulse highlight when jumped from Contradiction Spotter */
+    mark.story-jump-hl {
+      background: rgba(234, 88, 12, 0.28);
+      border-bottom: 2px solid #ea580c;
+      border-radius: 3px;
+      padding: 1px 2px;
+      animation: storyPulse 1.6s ease-in-out 2;
+    }
+    @keyframes storyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.45); }
+      50% { box-shadow: 0 0 0 5px rgba(234, 88, 12, 0); }
+    }
+
+    /* Draggable / Dockable Story Bible Window */
+    #storyBibleWindow {
+      background: var(--bg-panel);
+      border-color: var(--border-soft);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.22);
+    }
+    #storyBibleWindow.sb-floating {
+      position: fixed;
+      right: 20px;
+      bottom: 36px;
+      width: min(560px, calc(100vw - 24px));
+      height: min(620px, calc(100vh - 96px));
+      z-index: 45;
+      border-radius: 16px;
+      border-width: 1px;
+    }
+    @media (max-width: 640px) {
+      #storyBibleWindow.sb-floating {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+        height: 78vh;
+      }
+    }
+    #storyBibleWindow.sb-docked {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 44vh;
+      width: 100%;
+      z-index: 45;
+      border-radius: 14px 14px 0 0;
+      border-top-width: 2px;
+    }
+    #storyBibleWindow.sb-minimized {
+      height: 44px !important;
+      overflow: hidden;
+    }
+
+    .drop-active {
+      outline: 3px dashed var(--accent);
+      outline-offset: -8px;
+      background: var(--accent-soft);
+    }
+
+    @media (max-width: 1023px) {
+      .side-drawer {
+        position: fixed;
+        top: 56px;
+        bottom: 0;
+        z-index: 40;
+        box-shadow: 0 20px 35px rgba(0, 0, 0, 0.18);
+      }
+      .side-drawer-left { left: 0; width: 280px; }
+      .side-drawer-right { right: 0; width: min(340px, 92vw); }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+  <!-- Hidden file input for manuscript upload -->
+  <input id="fileInput" type="file" accept=".txt,.md,.markdown,.html,.htm" class="hidden" />
+
+  <!-- Top Header (clean, focused writing studio bar) -->
+  <header class="app-surface border-b h-14 shrink-0 px-3 sm:px-4 flex items-center justify-between gap-3 z-30">
+    <!-- Left: Sidebar toggle + Brand -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="toggleLeftBtn" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-muted hover:text-inherit transition" title="Toggle chapters">
+        <i data-lucide="panel-left" class="w-4 h-4"></i>
+      </button>
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-lg btn-accent flex items-center justify-center shrink-0 shadow-xs">
+          <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-[13px] font-semibold tracking-tight leading-tight truncate">FolioEdit</h1>
+          <p id="bookTitleHeader" class="text-[11px] text-muted truncate max-w-[140px] sm:max-w-[220px]">The Cartographer's Lantern</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Mode Switch -->
+    <div class="hidden md:flex items-center gap-0.5 p-1 rounded-lg seg-group">
+      <button id="modeReviewBtn" class="px-3.5 py-1 rounded-md text-xs font-medium transition">Review</button>
+      <button id="modeWriteBtn" class="px-3.5 py-1 rounded-md text-xs font-medium transition">Write</button>
+    </div>
+
+    <!-- Right: Focused Actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="storyBibleBtn" class="px-2.5 py-1.5 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/10 text-xs font-medium flex items-center gap-1.5 transition" title="Open Story Bible">
+        <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
+        <span class="hidden sm:inline">Story Bible</span>
+        <span id="sbContradictionBadge" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-orange-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+      </button>
+
+      <!-- Tools Dropdown -->
+      <div class="relative">
+        <button id="toolsMenuBtn" class="px-2.5 py-1.5 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/10 text-xs font-medium flex items-center gap-1 transition" title="Manuscript tools">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-muted"></i>
+          <span class="hidden sm:inline">Tools</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 text-muted"></i>
+        </button>
+        <div id="toolsMenuDropdown" class="hidden absolute right-0 mt-1.5 w-60 app-surface border border-soft rounded-xl shadow-xl p-2 space-y-1 z-50 text-xs">
+          <div class="px-2 pt-1 pb-1.5 border-b border-soft">
+            <label for="stylePresetSelect" class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Editing Preset</label>
+            <select id="stylePresetSelect" class="w-full text-xs font-medium rounded-lg border border-soft bg-transparent px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-teal-600">
+              <option value="fiction">Literary Fiction</option>
+              <option value="thriller">Thriller / Punchy</option>
+              <option value="nonfiction">Non-Fiction / Clear</option>
+              <option value="academic">Academic / Formal</option>
+            </select>
+          </div>
+          <button id="analyticsBtn" class="w-full px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2 text-left transition">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-muted"></i>
+            <span>Book Analytics</span>
+          </button>
+          <button id="findReplaceBtn" class="w-full px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2 text-left transition">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-muted"></i>
+            <span class="flex-1">Find &amp; Replace</span>
+            <kbd class="text-[10px] text-muted border border-soft rounded px-1">⌘F</kbd>
+          </button>
+          <button id="uploadSequelBtn" class="w-full px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2 text-left transition">
+            <i data-lucide="book-plus" class="w-3.5 h-3.5 text-muted"></i>
+            <span>Upload Sequel Draft</span>
+          </button>
+          <button id="exportBtn" class="w-full px-2.5 py-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-2 text-left transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-muted"></i>
+            <span>Export Manuscript</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="uploadBtn" class="btn-accent px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 shadow-xs transition" title="Upload a book draft (.txt, .md, .html)">
+        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Upload Draft</span>
+      </button>
+
+      <div class="w-px h-5 bg-black/10 dark:bg-white/10 hidden sm:block mx-0.5"></div>
+
+      <!-- Clear Labeled Night / Day Mode Toggle -->
+      <button id="themeBtn" class="px-2.5 py-1.5 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/10 text-xs font-medium flex items-center gap-1.5 transition" title="Switch Night / Day Mode">
+        <i id="themeIcon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+        <span id="themeLabel" class="hidden sm:inline">Night</span>
+      </button>
+
+      <button id="toggleRightBtn" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition relative" title="Toggle assistant panel">
+        <i data-lucide="panel-right" class="w-4 h-4"></i>
+        <span id="mobileIssueBadge" class="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div id="dropZone" class="flex-1 flex overflow-hidden relative">
+
+    <!-- Left Sidebar: Chapters -->
+    <aside id="leftSidebar" class="side-drawer side-drawer-left app-surface border-r w-64 shrink-0 flex flex-col overflow-hidden transition-all">
+      <!-- Series / Sequel Switcher -->
+      <div class="p-2.5 border-b border-soft space-y-1.5 bg-black/[0.015] dark:bg-white/[0.02]">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-muted">Series Books</span>
+          <button id="addSequelBtn" class="text-[10px] font-semibold badge-accent px-2 py-0.5 rounded hover:opacity-85 transition flex items-center gap-1" title="Start or edit a sequel linked to this Story Bible">
+            <i data-lucide="book-plus" class="w-3 h-3"></i>
+            Sequel
+          </button>
+        </div>
+        <select id="bookSwitcherSelect" class="w-full text-xs font-semibold rounded-lg border border-soft bg-transparent px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-teal-600" title="Switch active book in series"></select>
+      </div>
+
+      <div class="px-3 py-2 border-b border-soft flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Chapters</span>
+        <button id="addChapterBtn" class="text-xs badge-accent px-2 py-0.5 rounded-md font-medium flex items-center gap-1 hover:opacity-85 transition">
+          <i data-lucide="plus" class="w-3 h-3"></i>
+          Chapter
+        </button>
+      </div>
+
+      <!-- Book Summary Stats -->
+      <div class="px-3 py-2.5 border-b border-soft grid grid-cols-2 gap-2 text-xs">
+        <div class="p-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04]">
+          <div class="text-muted text-[10px] uppercase">Total Words</div>
+          <div id="totalWordsStat" class="font-semibold text-sm mt-0.5">0</div>
+        </div>
+        <div class="p-2 rounded-lg bg-black/[0.03] dark:bg-white/[0.04]">
+          <div class="text-muted text-[10px] uppercase">Read Time</div>
+          <div id="totalReadStat" class="font-semibold text-sm mt-0.5">0m</div>
+        </div>
+      </div>
+
+      <!-- Chapter Search -->
+      <div class="px-3 pt-2.5 pb-1.5">
+        <input id="chapterSearchInput" type="text" placeholder="Filter chapters..." class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" />
+      </div>
+
+      <!-- Chapter List -->
+      <nav id="chapterList" class="flex-1 overflow-y-auto p-2 space-y-1"></nav>
+
+      <!-- Bottom Quick Action -->
+      <div class="p-2.5 border-t border-soft space-y-1.5">
+        <button id="scanAllBtn" class="w-full py-1.5 px-3 rounded-lg border border-soft text-xs font-medium flex items-center justify-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/10 transition">
+          <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
+          Scan Entire Book
+        </button>
+        <p class="text-[10px] text-center text-muted">Drop any .txt, .md, or .html book file anywhere</p>
+      </div>
+    </aside>
+
+    <!-- Center Editor Area -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden paper-surface">
+      <!-- Editor Toolbar -->
+      <div class="app-surface border-b px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <input id="chapterTitleInput" type="text" class="font-semibold text-sm sm:text-base bg-transparent border-b border-transparent hover:border-soft focus:border-teal-600 focus:outline-none truncate max-w-[260px] sm:max-w-[380px] py-0.5" placeholder="Chapter title" />
+          <button id="splitChapterBtn" class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded border border-soft text-muted hover:text-inherit hover:bg-black/5 transition" title="Split chapter at --- or cursor">
+            <i data-lucide="scissors" class="w-3 h-3"></i>
+            Split
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <!-- Mobile Mode Switch -->
+          <div class="flex md:hidden items-center gap-0.5 p-0.5 rounded-lg bg-black/5 dark:bg-white/10">
+            <button id="modeReviewBtnMobile" class="px-2 py-1 rounded text-[11px] font-medium">Review</button>
+            <button id="modeWriteBtnMobile" class="px-2 py-1 rounded text-[11px] font-medium">Write</button>
+          </div>
+
+          <button id="fontToggleBtn" class="px-2 py-1 rounded-lg border border-soft text-xs font-medium hover:bg-black/5 dark:hover:bg-white/10 transition" title="Switch Serif / Sans font">
+            Serif
+          </button>
+
+          <button id="undoBtn" class="px-2 py-1 rounded-lg border border-soft text-xs font-medium flex items-center gap-1 hover:bg-black/5 dark:hover:bg-white/10 transition disabled:opacity-40" title="Undo last edit" disabled>
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Undo</span>
+          </button>
+
+          <button id="autoFixBtn" class="px-2.5 py-1 rounded-lg badge-accent text-xs font-semibold flex items-center gap-1 hover:opacity-90 transition" title="Apply all safe grammar and wordiness fixes">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            Auto-Fix Safe (<span id="safeFixCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Auto-Detected Chapter / Episode Prompt Banner -->
+      <div id="chapterDetectBanner" class="hidden px-3 sm:px-6 py-2 border-b border-soft bg-teal-50/70 dark:bg-teal-950/35 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="bookmark-plus" class="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0"></i>
+          <span class="truncate">Detected <strong id="detectMarkerTitle" class="font-semibold"></strong> — is this a new chapter?</span>
+          <span id="detectMarkerMore" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-muted font-medium"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="detectSplitOneBtn" class="btn-accent px-2.5 py-1 rounded-md text-[11px] font-semibold hover:opacity-90 transition">Yes, Split Here</button>
+          <button id="detectSplitAllBtn" class="hidden border border-soft px-2.5 py-1 rounded-md text-[11px] font-medium hover:bg-black/5 dark:hover:bg-white/10 transition">Split All</button>
+          <button id="detectDismissBtn" class="px-2 py-1 rounded-md text-[11px] text-muted hover:text-inherit hover:bg-black/5 dark:hover:bg-white/10 transition">No</button>
+        </div>
+      </div>
+
+      <!-- Inline Scrollable Document Surface -->
+      <div id="editorScroll" class="flex-1 overflow-y-auto px-4 sm:px-10 py-6 sm:py-8">
+        <div class="max-w-3xl mx-auto">
+          <!-- Review Mode (Annotated HTML) -->
+          <div id="reviewPane" class="prose-editor font-serif-prose whitespace-pre-wrap break-words outline-none pb-24"></div>
+
+          <!-- Write Mode (Fast Textarea) -->
+          <textarea id="writePane" class="hidden w-full min-h-[72vh] prose-editor font-serif-prose bg-transparent resize-none focus:outline-none pb-24" spellcheck="true" placeholder="Paste or start typing your chapter draft here..."></textarea>
+        </div>
+      </div>
+
+      <!-- Chapter Status Bar -->
+      <div class="app-surface border-t px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted shrink-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span><strong id="chWords" class="font-semibold text-inherit">0</strong> words</span>
+          <span><strong id="chReadTime" class="font-semibold text-inherit">0 min</strong> read</span>
+          <span>Grade <strong id="chGrade" class="font-semibold text-inherit">0.0</strong></span>
+          <span class="hidden sm:inline">Avg sentence: <strong id="chAvgSent" class="font-semibold text-inherit">0</strong>w</span>
+          <span class="hidden sm:inline">Dialogue: <strong id="chDialogue" class="font-semibold text-inherit">0%</strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="saveStatus" class="text-[11px]">Saved locally</span>
+          <button id="copyChapterBtn" class="hover:underline font-medium text-inherit">Copy</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: Smart Suggestions & Rewrite Studio -->
+    <aside id="rightSidebar" class="side-drawer side-drawer-right app-surface border-l w-80 xl:w-96 shrink-0 flex flex-col overflow-hidden transition-all">
+      <div class="p-2.5 border-b border-soft flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1 p-0.5 rounded-lg bg-black/5 dark:bg-white/10 flex-1">
+          <button id="tabSuggestionsBtn" class="flex-1 py-1 px-2 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-white dark:bg-stone-800 shadow-xs">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-700 dark:text-teal-400"></i>
+            Suggestions
+            <span id="issueCountPill" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10">0</span>
+          </button>
+          <button id="tabRewriteBtn" class="flex-1 py-1 px-2 rounded-md text-xs font-medium text-muted flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+            Rewrite
+          </button>
+        </div>
+      </div>
+
+      <!-- Suggestions Tab View -->
+      <div id="suggestionsView" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Category Filters -->
+        <div id="categoryFilters" class="px-3 py-2 border-b border-soft flex items-center gap-1.5 flex-nowrap overflow-x-auto no-scrollbar"></div>
+
+        <!-- Style Score Bar -->
+        <div class="px-3 py-2 border-b border-soft flex items-center justify-between gap-3">
+          <div class="flex-1">
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-muted font-medium">Chapter Polish Score</span>
+              <span id="polishScoreText" class="font-bold">100 / 100</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+              <div id="polishScoreBar" class="h-full rounded-full transition-all duration-300" style="width: 100%; background: var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggestions List -->
+        <div id="suggestionsList" class="flex-1 overflow-y-auto p-3 pr-9 space-y-2.5"></div>
+
+        <!-- Bottom Info -->
+        <div class="p-2.5 border-t border-soft flex items-center justify-between text-[11px] text-muted">
+          <span id="dismissedCountText">0 dismissed</span>
+          <button id="restoreDismissedBtn" class="hover:underline font-medium text-inherit hidden">Restore all</button>
+        </div>
+      </div>
+
+      <!-- Rewrite Studio Tab View -->
+      <div id="rewriteView" class="hidden flex-1 flex flex-col overflow-y-auto p-3 space-y-3 text-xs">
+        <div class="p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-soft">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-semibold text-[11px] uppercase tracking-wider text-muted">Source Passage</span>
+            <div class="flex items-center gap-1">
+              <button id="rwLoadSelectionBtn" class="text-[10px] badge-accent px-2 py-0.5 rounded font-medium hover:opacity-85">Use Selection</button>
+              <button id="rwLoadChapterBtn" class="text-[10px] border border-soft px-2 py-0.5 rounded font-medium hover:bg-black/5">Whole Chapter</button>
+            </div>
+          </div>
+          <textarea id="rwSourceInput" rows="4" class="w-full text-xs font-serif-prose bg-transparent border border-soft rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-teal-600 resize-y" placeholder="Select text in your manuscript or click Whole Chapter to rewrite..."></textarea>
+          <div class="flex items-center justify-between mt-1 text-[10px] text-muted">
+            <span id="rwSourceWords">0 words</span>
+            <span id="rwScopeLabel">Custom passage</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Rewrite Goal</label>
+          <div class="grid grid-cols-2 gap-1.5" id="rwGoalButtons">
+            <button data-rw-goal="tighten" class="rw-goal-btn text-left p-2 rounded-lg border border-teal-600 bg-teal-50/70 dark:bg-teal-900/25 font-medium transition">
+              <div class="text-[11px] font-semibold">Tighten</div>
+              <div class="text-[10px] text-muted">Cut fluff & clichés</div>
+            </button>
+            <button data-rw-goal="show" class="rw-goal-btn text-left p-2 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/5 font-medium transition">
+              <div class="text-[11px] font-semibold">Show, Don't Tell</div>
+              <div class="text-[10px] text-muted">Strip filter verbs</div>
+            </button>
+            <button data-rw-goal="punchy" class="rw-goal-btn text-left p-2 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/5 font-medium transition">
+              <div class="text-[11px] font-semibold">Punchier / Active</div>
+              <div class="text-[10px] text-muted">Split long & active</div>
+            </button>
+            <button data-rw-goal="lyrical" class="rw-goal-btn text-left p-2 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/5 font-medium transition">
+              <div class="text-[11px] font-semibold">Richer Prose</div>
+              <div class="text-[10px] text-muted">Stronger verbs</div>
+            </button>
+          </div>
+          <button id="rwGenerateBtn" class="w-full mt-2 btn-accent py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 transition">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            Generate Rewrite
+          </button>
+        </div>
+
+        <div id="rwOutputBox" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[11px] uppercase tracking-wider text-muted">Suggested Rewrite</span>
+            <span id="rwDeltaBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full badge-accent">0 words</span>
+          </div>
+          <textarea id="rwOutputText" rows="5" class="w-full text-xs font-serif-prose paper-surface border border-soft rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-teal-600 resize-y"></textarea>
+          <div id="rwChangesSummary" class="text-[10px] text-muted leading-relaxed"></div>
+          <div class="flex items-center gap-1.5 pt-1">
+            <button id="rwApplyBtn" class="flex-1 btn-accent py-1.5 rounded-lg text-xs font-semibold hover:opacity-90 transition">Apply to Chapter</button>
+            <button id="rwCopyBtn" class="px-3 py-1.5 rounded-lg border border-soft text-xs font-medium hover:bg-black/5">Copy</button>
+            <button id="rwVariantBtn" class="px-2.5 py-1.5 rounded-lg border border-soft text-xs font-medium hover:bg-black/5" title="Try next variation">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Analytics Modal -->
+  <div id="analyticsModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="app-surface border rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-soft flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-base">Book Manuscript Analytics</h3>
+          <p class="text-xs text-muted">Chapter pacing, readability, and issue density across your entire draft</p>
+        </div>
+        <button id="closeAnalyticsBtn" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl border border-soft bg-black/[0.02] dark:bg-white/[0.03]">
+            <div class="text-[11px] text-muted uppercase">Chapters</div>
+            <div id="anChapters" class="text-xl font-bold mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl border border-soft bg-black/[0.02] dark:bg-white/[0.03]">
+            <div class="text-[11px] text-muted uppercase">Total Words</div>
+            <div id="anWords" class="text-xl font-bold mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl border border-soft bg-black/[0.02] dark:bg-white/[0.03]">
+            <div class="text-[11px] text-muted uppercase">Total Issues</div>
+            <div id="anIssues" class="text-xl font-bold mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl border border-soft bg-black/[0.02] dark:bg-white/[0.03]">
+            <div class="text-[11px] text-muted uppercase">Avg Readability</div>
+            <div id="anGrade" class="text-xl font-bold mt-0.5">0.0</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border border-soft">
+            <h4 class="text-xs font-semibold uppercase text-muted mb-2">Words per Chapter</h4>
+            <div class="relative h-64">
+              <canvas id="wordsChart"></canvas>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl border border-soft">
+            <h4 class="text-xs font-semibold uppercase text-muted mb-2">Issues per Chapter</h4>
+            <div class="relative h-64">
+              <canvas id="issuesChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl border border-soft">
+          <h4 class="text-xs font-semibold uppercase text-muted mb-2">Chapter Breakdown</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-soft text-muted">
+                  <th class="py-2 pr-3 font-medium">Chapter</th>
+                  <th class="py-2 px-3 font-medium text-right">Words</th>
+                  <th class="py-2 px-3 font-medium text-right">Grade</th>
+                  <th class="py-2 px-3 font-medium text-right">Avg Sent.</th>
+                  <th class="py-2 px-3 font-medium text-right">Dialogue</th>
+                  <th class="py-2 pl-3 font-medium text-right">Issues</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Find & Replace Modal -->
+  <div id="findReplaceModal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="app-surface border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-soft flex items-center justify-between">
+        <h3 class="font-semibold text-sm">Find & Replace</h3>
+        <button id="closeFindBtn" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block text-muted mb-1 font-medium">Find</label>
+          <input id="findInput" type="text" class="w-full px-3 py-2 rounded-lg border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" placeholder="Word or phrase..." />
+        </div>
+        <div>
+          <label class="block text-muted mb-1 font-medium">Replace with</label>
+          <input id="replaceInput" type="text" class="w-full px-3 py-2 rounded-lg border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" placeholder="Replacement text..." />
+        </div>
+        <div class="flex items-center gap-4 pt-1">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="frCaseSensitive" type="checkbox" class="rounded" />
+            <span>Case sensitive</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="frWholeWord" type="checkbox" class="rounded" />
+            <span>Whole word</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="frAllChapters" type="checkbox" class="rounded" />
+            <span>All chapters</span>
+          </label>
+        </div>
+        <div id="findMatchInfo" class="text-muted min-h-[16px]"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="previewFindBtn" class="px-3 py-1.5 rounded-lg border border-soft font-medium hover:bg-black/5">Count Matches</button>
+          <button id="execReplaceBtn" class="btn-accent px-3.5 py-1.5 rounded-lg font-medium">Replace All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
+    <div class="app-surface border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-soft flex items-center justify-between">
+        <h3 class="font-semibold text-sm">Export Edited Manuscript</h3>
+        <button id="closeExportBtn" class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block text-muted mb-1 font-medium">Book Title</label>
+          <input id="exportTitleInput" type="text" class="w-full px-3 py-2 rounded-lg border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" />
+        </div>
+        <div>
+          <label class="block text-muted mb-1.5 font-medium">Scope</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-soft cursor-pointer">
+              <input type="radio" name="exportScope" value="all" checked />
+              <span>Entire Book</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-lg border border-soft cursor-pointer">
+              <input type="radio" name="exportScope" value="current" />
+              <span>Current Chapter</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-muted mb-1.5 font-medium">Format</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-export-fmt="md" class="export-fmt-btn p-2.5 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/10 font-medium text-center">Markdown<br><span class="text-[10px] text-muted">.md</span></button>
+            <button data-export-fmt="txt" class="export-fmt-btn p-2.5 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/10 font-medium text-center">Plain Text<br><span class="text-[10px] text-muted">.txt</span></button>
+            <button data-export-fmt="html" class="export-fmt-btn p-2.5 rounded-lg border border-soft hover:bg-black/5 dark:hover:bg-white/10 font-medium text-center">Print HTML<br><span class="text-[10px] text-muted">.html</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Arrow Handle to Open Second Window (Characters & Story Bible) -->
+  <button id="sbArrowToggleBtn" class="fixed right-0 top-1/2 -translate-y-1/2 z-40 app-surface border border-r-0 border-soft rounded-l-xl shadow-md px-1.5 py-3 flex flex-col items-center gap-1.5 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-all group" title="Open Characters & Story Bible window">
+    <span id="sbArrowGlyph" class="text-sm font-bold leading-none text-amber-600 dark:text-amber-400">‹</span>
+    <span class="text-[9px] font-bold uppercase tracking-widest text-muted group-hover:text-inherit" style="writing-mode: vertical-rl; transform: rotate(180deg);">Characters</span>
+  </button>
+
+  <!-- Mobile Backdrop for Drawers -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 top-14 bg-black/40 z-30 lg:hidden"></div>
+
+  <!-- Functional Second Window: Story Bible -->
+  <section id="storyBibleWindow" class="hidden sb-floating flex flex-col overflow-hidden">
+    <!-- Title Bar (draggable when floating) -->
+    <div id="sbDragHandle" class="px-3.5 py-2.5 border-b border-soft flex items-center justify-between gap-2 shrink-0 select-none cursor-move bg-black/[0.02] dark:bg-white/[0.03]">
+      <div class="flex items-center gap-2 min-w-0">
+        <i data-lucide="book-open-check" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+        <span class="text-xs font-bold tracking-wide truncate">Story Bible</span>
+        <span id="sbWindowSubtitle" class="hidden sm:inline text-[11px] text-muted truncate">— Continuity & Plot Companion</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="sbDockBtn" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 transition" title="Dock / Float window">
+          <i data-lucide="panel-bottom" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="sbMinimizeBtn" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 transition" title="Minimize / Expand">
+          <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="sbCloseBtn" class="p-1.5 rounded hover:bg-rose-500/20 text-rose-600 transition" title="Close Story Bible">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="px-3 py-2 border-b border-soft flex items-center gap-1 shrink-0 bg-black/[0.01] dark:bg-white/[0.01]">
+      <button data-sb-tab="summaries" class="sb-tab-btn flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition badge-accent flex items-center justify-center gap-1">
+        <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
+        15-Page Summaries
+      </button>
+      <button data-sb-tab="characters" class="sb-tab-btn flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-muted hover:bg-black/5 transition flex items-center justify-center gap-1">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+        Characters
+      </button>
+      <button data-sb-tab="contradictions" class="sb-tab-btn flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium text-muted hover:bg-black/5 transition flex items-center justify-center gap-1">
+        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+        Contradictions
+        <span id="sbTabIssueCount" class="text-[10px] px-1.5 rounded-full bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200 font-bold">0</span>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="flex-1 overflow-y-auto p-3.5 text-xs">
+      <!-- Tab 1: Plot Summaries Every 15 Pages -->
+      <div id="sbTabSummaries" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-muted">Auto-chunked at <strong>250 words/page</strong> (3,750 words per 15-page arc).</p>
+          <button id="sbGenAllSummariesBtn" class="btn-accent px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 hover:opacity-90">
+            <i data-lucide="sparkles" class="w-3 h-3"></i>
+            Auto-Summarize All
+          </button>
+        </div>
+        <div id="sbSequelRecapBox" class="hidden p-3 rounded-xl border border-teal-500/40 bg-teal-50/40 dark:bg-teal-950/20 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">Prior Book Recap (Sequel Continuity)</span>
+            <button id="sbPullRecapBtn" class="text-[10px] badge-accent px-2 py-0.5 rounded font-semibold hover:opacity-85">Pull Recap</button>
+          </div>
+          <p id="sbSequelRecapText" class="text-[11px] font-serif-prose leading-relaxed text-muted">Click Pull Recap to summarize key plot beats and the ending of the previous book in your series.</p>
+        </div>
+        <div id="sbSummariesList" class="space-y-3"></div>
+      </div>
+
+      <!-- Tab 2: Character Profiles -->
+      <div id="sbTabCharacters" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-muted">Traits you enter here are checked by the Contradiction Spotter.</p>
+          <div class="flex items-center gap-1.5">
+            <button id="sbScanCastBtn" class="border border-soft px-2.5 py-1 rounded-md text-[11px] font-medium hover:bg-black/5 flex items-center gap-1">
+              <i data-lucide="scan-search" class="w-3 h-3"></i>
+              Scan Cast
+            </button>
+            <button id="sbAddCharBtn" class="btn-accent px-2.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1">
+              <i data-lucide="user-plus" class="w-3 h-3"></i>
+              Add Profile
+            </button>
+          </div>
+        </div>
+        <div id="sbCharactersList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Tab 3: Contradiction Spotter & Topic Cross-Reference -->
+      <div id="sbTabContradictions" class="hidden space-y-3">
+        <!-- Topic Cross-Reference Search -->
+        <div class="p-2.5 rounded-xl border border-soft bg-black/[0.02] dark:bg-white/[0.03] space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-muted">Topic Cross-Reference</label>
+            <span class="text-[10px] text-muted">Highlights every mention & flags mismatches</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="sbTopicInput" type="text" class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-orange-500" placeholder="Search topic (e.g. lantern, grandfather, eyes, autumn)..." />
+            <button id="sbTopicSearchBtn" class="btn-accent px-3 py-1.5 rounded-lg text-[11px] font-semibold shrink-0">Check Topic</button>
+            <button id="sbTopicClearBtn" class="border border-soft px-2 py-1.5 rounded-lg text-[11px] hidden">Clear</button>
+          </div>
+          <div id="sbTopicResults" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+        </div>
+
+        <!-- Automatic Story Contradiction Scan -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-1 p-0.5 rounded-lg seg-group">
+            <button id="sbScopeBookBtn" class="px-2 py-0.5 rounded text-[10px] font-semibold seg-active transition">This Book</button>
+            <button id="sbScopeSeriesBtn" class="px-2 py-0.5 rounded text-[10px] font-medium text-muted transition">Entire Series</button>
+          </div>
+          <button id="sbRunContradictionScanBtn" class="border border-soft px-2.5 py-1 rounded-md text-[11px] font-medium hover:bg-black/5 flex items-center gap-1">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+            Rescan Story
+          </button>
+        </div>
+        <div id="sbContradictionsList" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Rewrite Selection Pill -->
+  <button id="floatingRewriteBtn" class="hidden fixed z-50 btn-accent px-3 py-1.5 rounded-full text-xs font-semibold shadow-xl flex items-center gap-1.5 hover:scale-105 transition">
+    <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+    Rewrite Selection
+  </button>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-stone-900 text-white text-xs font-medium shadow-lg pointer-events-none opacity-0 transition-opacity duration-200"></div>
+
+  <script>
+    // =========================================================================
+    // Default Sample Manuscript (preloaded so the editor opens rich & usable)
+    // =========================================================================
+    const SAMPLE_BOOK = {
+      title: "The Cartographer's Lantern",
+      chapters: [
+        {
+          id: "ch-1",
+          title: "Chapter 1: Brass and Salt",
+          content: `The brass lantern was lit quickly by Clara as the tide crept up the wooden pilings beneath the harbor office. She saw the pale reflections dancing on the ceiling, and she felt a sudden chill settle into her shoulders. All of a sudden, the heavy iron bell on the outer pier rang out twice across the fog-drenched bay, echoing back from the stone sea wall like a warning from another century.
+
+"You're late," murmured Thomas, who was very carefully rolling a yellowed chart across the oak table. His fingers smelled faintly of beeswax and seawater. "In order to catch the slack tide, we need to depart before midnight."
+
+Clara stepped closer and noticed that the chart was not of the coast she knew. Islands had been drawn carefully where open water should have been, and thin crimson ink traced a winding channel through the reefs that disappeared right into the blank margin of the paper. She knew immediately that this map belonged to her grandfather, the one whose vessel was lost during the autumn gale seven years ago.
+
+It was completely crystal clear to her now that Thomas had been hiding the logbook as well. "Where did you recieve this?" she asked softly, not realizing she had clenched her jaw so tightly that her teeth ached. "Tell me the truth, because at the end of the day I am the only one who can read his cipher."
+
+Thomas sighed a sigh of relief and slid a second parcel forward. The paper was damp, the edges torn and frayed from years in a cellar trunk. "Your grandfather left it with me before he sailed," he whispered. "He told me that if the lantern ever turned cold as ice in mid-summer, i should find you and put the chart into your hands."`
+        },
+        {
+          id: "ch-2",
+          title: "Chapter 2: The Quiet Reef",
+          content: `By two in the morning, the sloop had cleared the outer breakwater and was gliding smoothly over dark, oily swells. Clara stood near the helm, watching the compass needle tremble as though pulled by some invisible magnet buried beneath the black floor of the sea. The lantern hung from the boom above her head, casting a steady pool of amber light across the wet deck.
+
+She heard the canvas snap sharply overhead, and she noticed the wind shifting steadily from the north. For the first time since leaving the harbor, she wondered whether the crimson line on the chart was truly a passage or a clever trap laid by men who wanted the wreck to stay buried forever.
+
+"Keep your eyes on the western shoal," Thomas called quietly from the bow. "The water gets shallow very fast near the reef, and a wooden hull will be torn open in seconds if we drift too far left."
+
+The fog grew thicker until the masthead disappeared entirely from view. Every sound seemed muffled—the slap of water against the planks, the creak of the oak ribs, the faint rattle of the brass fittings inside the cabin. Then, without warning, a second light blinked out of the mist dead ahead. It was a pale emerald glow, floating steadily above the crest of the waves, beckoning them closer toward the hidden rock wall that rose silently from the depths of the bay.`
+        },
+        {
+          id: "ch-3",
+          title: "Chapter 3: The Ink That Moves",
+          content: `Inside the sea cave, the air was warm and smelled strangely of dry parchment and cedar smoke. Clara climbed carefully onto the slick ledge and held the lantern high. Scores of glass bottles lined a natural shelf carved directly into the limestone, each one sealed with blackened wax and stuffed with tightly rolled strips of vellum.
+
+She picked up the nearest bottle and examined the neat handwriting curled inside. It was her grandfather's hand, unmistakably sharp and slanted slightly to the right. The ink had been applied with extraordinary care, yet as she tilted the glass beneath the lantern flame, the lines appeared to shift subtly across the pale skin of the page.
+
+"I can't believe it," Clara breathed, feeling her pulse hammer furiously against her ribs. She realized that the maps were not fixed records of stone and water at all. They were living calendars of the shifting currents, drawn at the exact hour when the tide parted the reef for less than forty minutes.
+
+Thomas stared silently across the dark lagoon, his mouth slightly open. "Make a decision, Clara," he said quietly. "The water is already rising around the keel. If we wait any longer, we won't have enough depth to steer back out through the arch before dawn breaks over the harbor."`
+        }
+      ]
+    };
+
+    // =========================================================================
+    // Editing Rules & Dictionaries
+    // =========================================================================
+    const STYLE_PRESETS = {
+      fiction: { label: "Literary Fiction", maxSentWords: 38, checkPassive: true, checkAdverbs: true, checkFilter: true, checkEcho: true },
+      thriller: { label: "Thriller / Punchy", maxSentWords: 25, checkPassive: true, checkAdverbs: true, checkFilter: true, checkEcho: true },
+      nonfiction: { label: "Non-Fiction / Clear", maxSentWords: 30, checkPassive: true, checkAdverbs: true, checkFilter: false, checkEcho: true },
+      academic: { label: "Academic / Formal", maxSentWords: 48, checkPassive: false, checkAdverbs: true, checkFilter: false, checkEcho: true }
+    };
+
+    const CATEGORY_META = {
+      grammar:   { label: "Grammar",   color: "#e11d48", cls: "hl-grammar",   pill: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200" },
+      passive:   { label: "Passive",   color: "#4f46e5", cls: "hl-passive",   pill: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200" },
+      adverb:    { label: "Adverbs",   color: "#d97706", cls: "hl-adverb",    pill: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" },
+      filter:    { label: "Filter",    color: "#0d9488", cls: "hl-filter",    pill: "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200" },
+      wordiness: { label: "Cliché/Trim", color: "#9333ea", cls: "hl-wordiness", pill: "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200" },
+      long:      { label: "Pacing",    color: "#64748b", cls: "hl-long",      pill: "bg-slate-200 text-slate-800 dark:bg-slate-700/60 dark:text-slate-200" },
+      echo:      { label: "Echoes",    color: "#0284c7", cls: "hl-echo",      pill: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200" }
+    };
+
+    const COMMON_TYPOS = {
+      "teh": "the",
+      "recieve": "receive",
+      "seperate": "separate",
+      "definately": "definitely",
+      "untill": "until",
+      "occured": "occurred",
+      "accomodate": "accommodate",
+      "acheive": "achieve",
+      "begining": "beginning",
+      "beleive": "believe",
+      "calender": "calendar",
+      "embarass": "embarrass",
+      "foriegn": "foreign",
+      "goverment": "government",
+      "independant": "independent",
+      "neccessary": "necessary",
+      "noticable": "noticeable",
+      "persue": "pursue",
+      "posession": "possession",
+      "publically": "publicly",
+      "realy": "really",
+      "reccomend": "recommend",
+      "rediculous": "ridiculous",
+      "rythm": "rhythm",
+      "suprise": "surprise",
+      "tommorow": "tomorrow",
+      "tounge": "tongue",
+      "wierd": "weird",
+      "writting": "writing"
+    };
+
+    const WORDINESS_MAP = [
+      { pattern: /\bin order to\b/gi, replacement: "to", note: "Tighter phrasing" },
+      { pattern: /\bdue to the fact that\b/gi, replacement: "because", note: "Simpler causal link" },
+      { pattern: /\bat the end of the day\b/gi, replacement: "ultimately", note: "Overused cliché" },
+      { pattern: /\ball of a sudden\b/gi, replacement: "suddenly", note: "Wordy cliché" },
+      { pattern: /\bsighed a sigh of relief\b/gi, replacement: "exhaled in relief", note: "Redundant phrasing" },
+      { pattern: /\ba sigh of relief\b/gi, replacement: "relief", note: "Common cliché" },
+      { pattern: /\bcompletely crystal clear\b/gi, replacement: "clear", note: "Redundant cliché" },
+      { pattern: /\bcrystal clear\b/gi, replacement: "clear", note: "Overused cliché" },
+      { pattern: /\bcold as ice\b/gi, replacement: "freezing", note: "Common cliché; consider a fresh image" },
+      { pattern: /\bmake a decision\b/gi, replacement: "decide", note: "Prefer the direct verb" },
+      { pattern: /\bin the event that\b/gi, replacement: "if", note: "Tighter phrasing" },
+      { pattern: /\bfor the purpose of\b/gi, replacement: "to", note: "Wordy construction" },
+      { pattern: /\bhas the ability to\b/gi, replacement: "can", note: "Wordy construction" },
+      { pattern: /\bat this point in time\b/gi, replacement: "now", note: "Wordy phrasing" },
+      { pattern: /\beach and every\b/gi, replacement: "every", note: "Redundant pair" },
+      { pattern: /\bfirst and foremost\b/gi, replacement: "first", note: "Redundant cliché" },
+      { pattern: /\bvery unique\b/gi, replacement: "unique", note: "Unique is already absolute" },
+      { pattern: /\breally very\b/gi, replacement: "very", note: "Stacked intensifier" }
+    ];
+
+    const NON_ADVERBS_LY = new Set([
+      "only","early","family","lonely","lovely","friendly","ugly","holy","daily","weekly","monthly","yearly",
+      "likely","unlikely","chilly","silly","jelly","belly","alley","folly","holly","rally","tally","lily",
+      "reply","supply","apply","imply","comply","multiply","rely","fly","july","ally","bully","ghastly",
+      "ghostly","deadly","elderly","orderly","costly","bodily","timely","oily","curly","burly","surly","italy"
+    ]);
+
+    const WEAK_MODIFIERS = new Set(["very","really","just","quite","rather","somewhat","fairly","basically","literally","actually","totally","completely","definitely","extremely"]);
+
+    const FILTER_VERBS = new Set([
+      "saw","noticed","felt","heard","realized","wondered","seemed","appeared","decided","watched","knew","remembered","believed","thought"
+    ]);
+
+    const ECHO_STOPWORDS = new Set([
+      "the","and","that","with","from","this","were","was","have","had","has","not","but","for","you","your",
+      "she","her","his","him","they","them","their","there","here","what","when","where","which","who","whom",
+      "into","onto","upon","over","under","about","above","below","after","before","could","would","should",
+      "will","been","being","than","then","just","only","also","very","even","some","such","more","most","like",
+      "back","down","said","asked","went","came","make","made","know","look","looked","eyes","hand","hands",
+      "across","through","around","against","toward","towards","while","still","every","other","another"
+    ]);
+
+    // Context-aware verb+adverb upgrades
+    const VERB_ADVERB_REWRITES = {
+      "asked softly": ["whispered", "murmured", "asked"],
+      "asked quietly": ["murmured", "whispered"],
+      "said quietly": ["murmured", "whispered"],
+      "said softly": ["murmured", "breathed"],
+      "said loudly": ["called", "shouted", "boomed"],
+      "called quietly": ["called low", "murmured"],
+      "whispered softly": ["whispered"],
+      "walked quickly": ["hurried", "strode", "briskly walked"],
+      "walked slowly": ["strolled", "ambled", "sauntered"],
+      "ran quickly": ["sprinted", "bolted", "dashed"],
+      "looked closely": ["studied", "scrutinized", "inspected"],
+      "looked quickly": ["glanced", "darted a look"],
+      "stared silently": ["stared", "watched in silence"],
+      "moved carefully": ["edged", "picked a path"],
+      "climbed carefully": ["edged up", "picked a path up"],
+      "drawn carefully": ["sketched", "inked with precision"],
+      "rolling carefully": ["carefully unrolling", "smoothing"],
+      "held tightly": ["gripped", "clutched"],
+      "clenched tightly": ["clenched"],
+      "hammered furiously": ["pounded", "raced"],
+      "slanted slightly": ["tilted", "angled"],
+      "smelled faintly": ["carried a hint", "smelled"],
+      "smelled strangely": ["smelled oddly", "carried an unexpected scent"],
+      "blinked out": ["pierced", "flashed"],
+      "floating steadily": ["hovering", "drifting"],
+      "shifted subtly": ["stirred", "drifted"]
+    };
+
+    // Literary synonym bank for word echo replacement
+    const SYNONYM_BANK = {
+      "dark": ["dim", "shadowed", "inky", "dusk-lit"],
+      "light": ["glow", "gleam", "lamplight", "radiance"],
+      "lantern": ["lamp", "beacon", "brass flame"],
+      "water": ["tide", "current", "surf", "sea"],
+      "paper": ["sheet", "page", "parchment", "vellum"],
+      "chart": ["map", "folio", "atlas", "drawing"],
+      "glass": ["pane", "vial", "crystal"],
+      "quiet": ["still", "hushed", "muted", "silent"],
+      "quietly": ["softly", "low", "hushed"],
+      "sudden": ["abrupt", "sharp", "unexpected"],
+      "wooden": ["timber", "oak", "planked"],
+      "stone": ["granite", "limestone", "rock"],
+      "heavy": ["leaden", "weighty", "dense"],
+      "small": ["narrow", "modest", "slender"],
+      "large": ["broad", "vast", "expansive"],
+      "night": ["evening", "dusk", "midnight"],
+      "voice": ["tone", "murmur", "whisper"],
+      "blood": ["pulse", "warmth", "crimson"],
+      "shadow": ["shade", "silhouette", "gloom"],
+      "black": ["obsidian", "pitch", "ebony"],
+      "white": ["pale", "ivory", "chalk"],
+      "amber": ["golden", "honeyed", "warm"],
+      "brass": ["bronze", "burnished metal", "gilded"],
+      "cold": ["chill", "frigid", "frosty"],
+      "warm": ["balmy", "heated", "mild"],
+      "found": ["discovered", "uncovered", "located"],
+      "began": ["started", "commenced", "set out"],
+      "watched": ["observed", "tracked", "studied"]
+    };
+
+    // Stronger diction upgrades for "Richer Prose" rewrite mode
+    const LYRICAL_UPGRADES = [
+      [/\bvery dark\b/gi, "pitch-black"],
+      [/\bvery cold\b/gi, "bitterly cold"],
+      [/\bvery warm\b/gi, "balmy"],
+      [/\bvery quiet\b/gi, "hushed"],
+      [/\bvery big\b/gi, "towering"],
+      [/\bvery small\b/gi, "minute"],
+      [/\bvery bright\b/gi, "luminous"],
+      [/\bwalked\b/gi, "paced"],
+      [/\blooked at\b/gi, "studied"],
+      [/\basked softly\b/gi, "murmured"],
+      [/\bsaid quietly\b/gi, "murmured"],
+      [/\bwas lit\b/gi, "flared to life"],
+      [/\bgrew thicker\b/gi, "thickened"],
+      [/\bbig\b/gi, "broad"],
+      [/\bvery\s+/gi, ""]
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const STORAGE_KEY = "folioedit_state_v1";
+    let state = {
+      series: [
+        {
+          id: "book-1",
+          title: SAMPLE_BOOK.title,
+          chapters: SAMPLE_BOOK.chapters.map(c => ({ ...c })),
+          activeChapterId: SAMPLE_BOOK.chapters[0].id,
+          dismissed: {}
+        }
+      ],
+      activeBookId: "book-1",
+      uploadAsSequel: false,
+      bookTitle: SAMPLE_BOOK.title,
+      chapters: SAMPLE_BOOK.chapters.map(c => ({ ...c })),
+      activeChapterId: SAMPLE_BOOK.chapters[0].id,
+      mode: "review", // "review" | "write"
+      preset: "fiction",
+      filterCategory: "all",
+      font: "serif", // "serif" | "sans"
+      dark: false,
+      dismissed: {}, // { [chapterId]: Set-as-object }
+      undoStack: [], // [{ chapterId, title, content }]
+      selectedIssueId: null,
+      leftOpen: true,
+      rightOpen: true,
+      rightTab: "suggestions",
+      rwGoal: "tighten",
+      rwVariant: 0,
+      rwSourceMode: "custom", // "custom" | "chapter" | "selection"
+      rwSelectionText: "",
+      ignoredMarkers: {}, // { [chapterId:markerText]: true }
+      chapterIssuesCache: {}, // { [chapterId]: Issue[] }
+      storyBible: {
+        open: false,
+        docked: false,
+        minimized: false,
+        tab: "summaries",
+        summaries: {}, // { [blockKey]: string }
+        characters: [
+          {
+            id: "char-clara",
+            name: "Clara",
+            role: "Protagonist / Navigator",
+            traits: "Observant, determined, reads her grandfather's cipher",
+            abilities: "Cipher-reading (interprets shifting-ink sea charts and tidal calendars)",
+            notes: "Granddaughter of the lost cartographer whose ship vanished in an autumn gale seven years ago."
+          },
+          {
+            id: "char-thomas",
+            name: "Thomas",
+            role: "Keeper / Ally",
+            traits: "Guarded, steady, smells of beeswax and seawater",
+            abilities: "Coastal navigation & chart preservation (tracks hidden shoals and slack-tide windows)",
+            notes: "Held onto the grandfather's chart and cellar parcel for years."
+          }
+        ],
+        scope: "series", // "book" | "series"
+        dismissedContradictions: {},
+        jumpHighlight: null // { bookId, chapterId, sentence }
+      }
+    };
+
+    let activeIssues = [];
+    let wordsChartInstance = null;
+    let issuesChartInstance = null;
+    let analyzeTimer = null;
+
+    // =========================================================================
+    // Utilities
+    // =========================================================================
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function countWords(text) {
+      const m = (text || "").trim().match(/\S+/g);
+      return m ? m.length : 0;
+    }
+
+    function countSyllables(word) {
+      const w = word.toLowerCase().replace(/[^a-z]/g, "");
+      if (!w) return 0;
+      if (w.length <= 3) return 1;
+      const trimmed = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+      const m = trimmed.match(/[aeiouy]{1,2}/g);
+      return m ? Math.max(1, m.length) : 1;
+    }
+
+    function computeReadability(text) {
+      const words = (text || "").match(/[A-Za-z0-9'’-]+/g) || [];
+      const wc = words.length;
+      if (wc === 0) return { words: 0, readMin: 0, grade: 0, avgSent: 0, dialoguePct: 0 };
+
+      const sentences = (text || "").split(/[.!?]+(?:\s|$)/).filter(s => s.trim().length > 0);
+      const sc = Math.max(1, sentences.length);
+
+      let syllables = 0;
+      for (let i = 0; i < wc; i++) syllables += countSyllables(words[i]);
+
+      const fkGrade = 0.39 * (wc / sc) + 11.8 * (syllables / wc) - 15.59;
+      const grade = Math.max(0, Math.min(20, fkGrade));
+
+      // Dialogue percentage (quoted speech words / total words)
+      const quotes = (text || "").match(/["“][^"”]*["”]/g) || [];
+      let dqWords = 0;
+      for (const q of quotes) dqWords += countWords(q);
+      const dialoguePct = Math.min(100, Math.round((dqWords / wc) * 100));
+
+      return {
+        words: wc,
+        readMin: Math.max(1, Math.round(wc / 240)),
+        grade: Number(grade.toFixed(1)),
+        avgSent: Number((wc / sc).toFixed(1)),
+        dialoguePct
+      };
+    }
+
+    function getActiveChapter() {
+      return state.chapters.find(c => c.id === state.activeChapterId) || state.chapters[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0");
+      el.classList.add("opacity-100");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => {
+        el.classList.remove("opacity-100");
+        el.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    function syncActiveBookIntoSeries() {
+      const b = state.series.find(x => x.id === state.activeBookId);
+      if (b) {
+        b.title = state.bookTitle;
+        b.chapters = state.chapters;
+        b.activeChapterId = state.activeChapterId;
+        b.dismissed = state.dismissed;
+      }
+    }
+
+    function renderBookSwitcher() {
+      const sel = document.getElementById("bookSwitcherSelect");
+      if (!sel) return;
+      sel.innerHTML = state.series.map((b, i) =>
+        `<option value="${escHtml(b.id)}" ${b.id === state.activeBookId ? "selected" : ""}>Book ${i + 1}: ${escHtml(b.title)}</option>`
+      ).join("");
+    }
+
+    function switchBook(bookId, skipRender = false) {
+      if (bookId === state.activeBookId && !skipRender) return;
+      syncActiveBookIntoSeries();
+      const target = state.series.find(x => x.id === bookId);
+      if (!target) return;
+      state.activeBookId = target.id;
+      state.bookTitle = target.title;
+      state.chapters = target.chapters;
+      state.activeChapterId = target.chapters.some(c => c.id === target.activeChapterId)
+        ? target.activeChapterId
+        : target.chapters[0].id;
+      state.dismissed = target.dismissed || {};
+      state.chapterIssuesCache = {};
+      state.selectedIssueId = null;
+      state.undoStack = [];
+      updateUndoButton();
+      renderBookSwitcher();
+      syncChapterUI();
+      saveState();
+      refreshActiveAnalysis();
+      updateContradictionBadge();
+      if (state.storyBible.open) renderStoryBible();
+      if (!skipRender) showToast(`Switched to ${target.title}`);
+    }
+
+    function addSequelBook(customTitle = null, customChapters = null) {
+      syncActiveBookIntoSeries();
+      const num = state.series.length + 1;
+      const newId = "book-" + Date.now();
+      const prevTitle = state.series[state.series.length - 1]?.title || "Book 1";
+      const title = customTitle || `${prevTitle} — Sequel (Book ${num})`;
+      const chapters = customChapters && customChapters.length > 0
+        ? customChapters
+        : [
+            {
+              id: `ch-seq-1-${Date.now()}`,
+              title: "Chapter 1: Opening Scene",
+              content: `Six months after the events of ${prevTitle}, the harbor was quieter than Clara remembered. She kept the brass lantern locked inside her coat chest, waiting for the tide to turn once more.`
+            }
+          ];
+
+      state.series.push({
+        id: newId,
+        title,
+        chapters,
+        activeChapterId: chapters[0].id,
+        dismissed: {}
+      });
+      switchBook(newId, true);
+      showToast(`Created ${title} (linked to shared Story Bible)`);
+    }
+
+    function saveState() {
+      syncActiveBookIntoSeries();
+      const statusEl = document.getElementById("saveStatus");
+      try {
+        const payload = {
+          series: state.series,
+          activeBookId: state.activeBookId,
+          bookTitle: state.bookTitle,
+          chapters: state.chapters,
+          activeChapterId: state.activeChapterId,
+          preset: state.preset,
+          font: state.font,
+          dark: state.dark,
+          dismissed: state.dismissed,
+          storyBible: {
+            scope: state.storyBible.scope,
+            summaries: state.storyBible.summaries,
+            characters: state.storyBible.characters,
+            dismissedContradictions: state.storyBible.dismissedContradictions
+          }
+        };
+        const serialized = JSON.stringify(payload);
+        // Guard against oversized books exceeding localStorage quota (~4MB safety cap)
+        if (serialized.length > 4_000_000) {
+          statusEl.textContent = "In-memory (large draft)";
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY, serialized);
+        statusEl.textContent = "Saved locally";
+      } catch (e) {
+        statusEl.textContent = "In-memory only";
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.series) && parsed.series.length > 0) {
+          state.series = parsed.series;
+          state.activeBookId = parsed.series.some(b => b.id === parsed.activeBookId)
+            ? parsed.activeBookId
+            : parsed.series[0].id;
+          const active = state.series.find(b => b.id === state.activeBookId);
+          state.bookTitle = active.title;
+          state.chapters = active.chapters;
+          state.activeChapterId = active.chapters.some(c => c.id === active.activeChapterId)
+            ? active.activeChapterId
+            : active.chapters[0].id;
+          state.dismissed = active.dismissed || {};
+        } else if (parsed && Array.isArray(parsed.chapters) && parsed.chapters.length > 0) {
+          state.bookTitle = parsed.bookTitle || SAMPLE_BOOK.title;
+          state.chapters = parsed.chapters;
+          state.activeChapterId = parsed.chapters.some(c => c.id === parsed.activeChapterId)
+            ? parsed.activeChapterId
+            : parsed.chapters[0].id;
+          state.series = [{
+            id: "book-1",
+            title: state.bookTitle,
+            chapters: state.chapters,
+            activeChapterId: state.activeChapterId,
+            dismissed: parsed.dismissed || {}
+          }];
+          state.activeBookId = "book-1";
+          state.preset = STYLE_PRESETS[parsed.preset] ? parsed.preset : "fiction";
+          state.font = parsed.font === "sans" ? "sans" : "serif";
+          state.dark = Boolean(parsed.dark);
+          state.dismissed = parsed.dismissed || {};
+          if (parsed.storyBible) {
+            state.storyBible.summaries = parsed.storyBible.summaries || {};
+            if (Array.isArray(parsed.storyBible.characters)) {
+              state.storyBible.characters = parsed.storyBible.characters;
+            }
+            state.storyBible.dismissedContradictions = parsed.storyBible.dismissedContradictions || {};
+          }
+        }
+      } catch (e) {
+        // Ignore corrupt/blocked storage
+      }
+    }
+
+    function pushUndoSnapshot(chapter) {
+      if (!chapter) return;
+      state.undoStack.push({
+        chapterId: chapter.id,
+        title: chapter.title,
+        content: chapter.content
+      });
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      updateUndoButton();
+    }
+
+    function updateUndoButton() {
+      const btn = document.getElementById("undoBtn");
+      btn.disabled = state.undoStack.length === 0;
+    }
+
+    // =========================================================================
+    // Smart Editing Analyzer Engine
+    // =========================================================================
+    function matchCase(source, target) {
+      if (!source || !target) return target || "";
+      if (source === source.toUpperCase() && source.length > 1) return target.toUpperCase();
+      if (source[0] === source[0].toUpperCase()) return target[0].toUpperCase() + target.slice(1);
+      return target;
+    }
+
+    function buildSplitSentenceOption(sentence) {
+      const splitPatterns = [
+        /,\s+(and|but|so|yet|while|because|whereas)\s+/i,
+        /;\s+/,
+        /,\s+(which|who)\s+/i
+      ];
+      for (const re of splitPatterns) {
+        const m = re.exec(sentence);
+        if (m && m.index > 24 && m.index < sentence.length - 20) {
+          const left = sentence.slice(0, m.index).trim().replace(/[,;]+$/, "") + ".";
+          let rightRaw = sentence.slice(m.index + m[0].length).trim();
+          if (rightRaw.length > 0) {
+            rightRaw = rightRaw[0].toUpperCase() + rightRaw.slice(1);
+          }
+          return `${left} ${rightRaw}`;
+        }
+      }
+      return null;
+    }
+
+    function buildPassiveOptions(excerpt, fullText, start, end) {
+      const options = [];
+      // Check for "was/were <participle> [adverb] by <agent>"
+      const after = fullText.slice(end, Math.min(fullText.length, end + 45));
+      const byMatch = /^\s+(?:[a-z]+ly\s+)?by\s+([A-Z]?[a-z]+(?:\s+[a-z]+)?)/i.exec(after);
+      const parts = excerpt.trim().split(/\s+/);
+      const partVerb = parts[parts.length - 1];
+      if (byMatch) {
+        const agent = byMatch[1].trim();
+        const activeForm = `${agent[0].toUpperCase()}${agent.slice(1)} ${partVerb}`;
+        options.push({ label: `Active: "${activeForm}..."`, text: activeForm, fullSpanEnd: end + byMatch[0].length });
+      }
+      // Generic active-voice prompt hint
+      if (parts.length >= 2) {
+        options.push({ label: `Trim "${parts[0]}"`, text: partVerb });
+      }
+      return options;
+    }
+
+    function buildFilterRewrite(excerpt) {
+      const m = /^(\S+)\s+(\S+)$/.exec(excerpt.trim());
+      if (!m) return [];
+      const verb = m[2].toLowerCase();
+      const subj = m[1];
+      const opts = [];
+      if (["saw","noticed","heard","felt","watched","realized"].includes(verb)) {
+        opts.push({ label: "Cut filter", text: "" });
+      }
+      if (verb === "seemed" || verb === "appeared") {
+        opts.push({ label: `Direct "${subj} was"`, text: matchCase(subj, `${subj} was`) });
+      }
+      if (verb === "wondered") {
+        opts.push({ label: "Internalize", text: `${matchCase(subj, subj)} questioned` });
+      }
+      if (verb === "decided") {
+        opts.push({ label: "Direct", text: `${matchCase(subj, subj)} chose` });
+      }
+      return opts;
+    }
+
+    function buildAdverbOptions(excerpt, fullText, start, end) {
+      const options = [];
+      const lower = excerpt.toLowerCase();
+      // Check preceding word combo (e.g. "asked softly")
+      const prevMatch = /([A-Za-z]+)\s+$/.exec(fullText.slice(Math.max(0, start - 20), start));
+      if (prevMatch) {
+        const combo = `${prevMatch[1].toLowerCase()} ${lower}`;
+        if (VERB_ADVERB_REWRITES[combo]) {
+          for (const alt of VERB_ADVERB_REWRITES[combo]) {
+            options.push({
+              label: `Use "${matchCase(prevMatch[1], alt)}"`,
+              text: matchCase(prevMatch[1], alt),
+              fullSpanStart: start - prevMatch[0].length,
+              fullSpanEnd: end
+            });
+          }
+        }
+      }
+      // Check following word combo (e.g. "drawn carefully")
+      const nextMatch = /^\s+([A-Za-z]+)/.exec(fullText.slice(end, Math.min(fullText.length, end + 20)));
+      if (nextMatch) {
+        const combo2 = `${lower} ${nextMatch[1].toLowerCase()}`;
+        if (VERB_ADVERB_REWRITES[combo2]) {
+          for (const alt of VERB_ADVERB_REWRITES[combo2]) {
+            options.push({
+              label: `Use "${matchCase(excerpt, alt)}"`,
+              text: matchCase(excerpt, alt),
+              fullSpanStart: start,
+              fullSpanEnd: end + nextMatch[0].length
+            });
+          }
+        }
+      }
+      options.push({ label: "Cut modifier", text: "" });
+      return options.slice(0, 3);
+    }
+
+    function buildEchoOptions(word) {
+      const lower = word.toLowerCase();
+      const syns = SYNONYM_BANK[lower] || [];
+      return syns.slice(0, 3).map(s => {
+        const rep = matchCase(word, s);
+        return { label: `Swap: "${rep}"`, text: rep };
+      });
+    }
+
+    function analyzeText(text, presetKey, chapterId) {
+      if (!text || !text.trim()) return [];
+      const cfg = STYLE_PRESETS[presetKey] || STYLE_PRESETS.fiction;
+      const dismissedMap = state.dismissed[chapterId] || {};
+      const issues = [];
+
+      const makeKey = (cat, start, excerpt) => `${cat}:${start}:${excerpt.slice(0, 20)}`;
+      const pushIssue = (item) => {
+        const id = makeKey(item.category, item.start, item.excerpt);
+        if (dismissedMap[id]) return;
+        issues.push({ ...item, id });
+      };
+
+      let m;
+
+      // 1. Grammar: Double spaces
+      const dblSpaceRe = /([A-Za-z0-9,.;:!?])  +([A-Za-z0-9"“'‘])/g;
+      while ((m = dblSpaceRe.exec(text)) !== null) {
+        const start = m.index + 1;
+        const end = m.index + m[0].length - 1;
+        pushIssue({
+          category: "grammar",
+          start,
+          end,
+          excerpt: text.slice(start, end),
+          title: "Extra space",
+          message: "Multiple consecutive spaces detected.",
+          replacement: " ",
+          safe: true
+        });
+      }
+
+      // 2. Grammar: Repeated consecutive words ("the the")
+      const dupRe = /\b([A-Za-z]+)\s+\1\b/gi;
+      while ((m = dupRe.exec(text)) !== null) {
+        pushIssue({
+          category: "grammar",
+          start: m.index,
+          end: m.index + m[0].length,
+          excerpt: m[0],
+          title: "Repeated word",
+          message: `"${m[1]}" appears twice in a row.`,
+          replacement: m[1],
+          safe: true
+        });
+      }
+
+      // 3. Grammar: Common spelling typos
+      const wordRe = /\b[A-Za-z]+\b/g;
+      while ((m = wordRe.exec(text)) !== null) {
+        const lower = m[0].toLowerCase();
+        if (COMMON_TYPOS[lower]) {
+          const orig = m[0];
+          let rep = COMMON_TYPOS[lower];
+          if (orig[0] === orig[0].toUpperCase()) rep = rep[0].toUpperCase() + rep.slice(1);
+          pushIssue({
+            category: "grammar",
+            start: m.index,
+            end: m.index + orig.length,
+            excerpt: orig,
+            title: "Spelling",
+            message: `Common misspelling of "${rep}".`,
+            replacement: rep,
+            safe: true
+          });
+        } else if (m[0] === "i" && (m.index === 0 || /[\s"'“‘(\n]/.test(text[m.index - 1]))) {
+          // Lowercase pronoun "i"
+          pushIssue({
+            category: "grammar",
+            start: m.index,
+            end: m.index + 1,
+            excerpt: "i",
+            title: "Capitalize 'I'",
+            message: "First-person pronoun should be capitalized.",
+            replacement: "I",
+            safe: true
+          });
+        }
+      }
+
+      // 4. Wordiness & Clichés
+      for (const rule of WORDINESS_MAP) {
+        const re = new RegExp(rule.pattern.source, "gi");
+        while ((m = re.exec(text)) !== null) {
+          let rep = rule.replacement;
+          if (m[0][0] === m[0][0].toUpperCase()) {
+            rep = rep[0].toUpperCase() + rep.slice(1);
+          }
+          pushIssue({
+            category: "wordiness",
+            start: m.index,
+            end: m.index + m[0].length,
+            excerpt: m[0],
+            title: "Tighten phrasing",
+            message: `${rule.note}. Consider replacing with "${rep}".`,
+            replacement: rep,
+            safe: true
+          });
+        }
+      }
+
+      // 5. Passive Voice
+      if (cfg.checkPassive) {
+        const passiveRe = /\b(am|is|are|was|were|be|been|being)\s+([a-z]+ed|broken|built|caught|chosen|drawn|driven|eaten|fallen|found|given|gone|grown|hidden|held|known|laid|left|lost|made|met|paid|read|run|said|seen|sent|set|shown|shut|sold|spent|spoken|stolen|struck|taken|taught|told|torn|won|written)\b/gi;
+        while ((m = passiveRe.exec(text)) !== null) {
+          const opts = buildPassiveOptions(m[0], text, m.index, m.index + m[0].length);
+          pushIssue({
+            category: "passive",
+            start: m.index,
+            end: m.index + m[0].length,
+            excerpt: m[0],
+            title: "Passive voice",
+            message: "Rewrite with an active subject performing the action for stronger energy.",
+            replacement: opts[0] ? opts[0].text : null,
+            rewriteOptions: opts,
+            safe: false
+          });
+        }
+      }
+
+      // 6. Adverbs & Weak Modifiers
+      if (cfg.checkAdverbs) {
+        const advRe = /\b([A-Za-z]{4,})\b/g;
+        while ((m = advRe.exec(text)) !== null) {
+          const w = m[0];
+          const lower = w.toLowerCase();
+          if (WEAK_MODIFIERS.has(lower)) {
+            pushIssue({
+              category: "adverb",
+              start: m.index,
+              end: m.index + w.length,
+              excerpt: w,
+              title: "Weak modifier",
+              message: `"${w}" often softens prose. Try a stronger verb or cut it.`,
+              replacement: "",
+              rewriteOptions: [{ label: "Cut word", text: "" }],
+              safe: false
+            });
+          } else if (lower.endsWith("ly") && lower.length > 4 && !NON_ADVERBS_LY.has(lower)) {
+            const opts = buildAdverbOptions(w, text, m.index, m.index + w.length);
+            pushIssue({
+              category: "adverb",
+              start: m.index,
+              end: m.index + w.length,
+              excerpt: w,
+              title: "Adverb",
+              message: opts.length > 1
+                ? "Try swapping the verb + adverb for one sharper verb."
+                : "Check if a stronger, more specific verb can replace this adverb.",
+              replacement: opts[0] ? opts[0].text : null,
+              rewriteOptions: opts,
+              safe: false
+            });
+          }
+        }
+      }
+
+      // 7. Filter Words
+      if (cfg.checkFilter) {
+        const filterRe = /\b(she|he|i|they|clara|thomas)\s+(saw|noticed|felt|heard|realized|wondered|seemed|appeared|decided|watched|knew|remembered|believed|thought)\b/gi;
+        while ((m = filterRe.exec(text)) !== null) {
+          const opts = buildFilterRewrite(m[0]);
+          pushIssue({
+            category: "filter",
+            start: m.index,
+            end: m.index + m[0].length,
+            excerpt: m[0],
+            title: "Filter phrase",
+            message: `Deepen POV by showing the sensation directly instead of "${m[2]}".`,
+            replacement: opts[0] ? opts[0].text : null,
+            rewriteOptions: opts,
+            safe: false
+          });
+        }
+      }
+
+      // 8. Long Sentences (Pacing)
+      const sentRe = /[^.!?\n]+[.!?]+/g;
+      while ((m = sentRe.exec(text)) !== null) {
+        const sent = m[0].trim();
+        const wc = countWords(sent);
+        if (wc > cfg.maxSentWords) {
+          const leading = m[0].indexOf(sent);
+          const splitRewrite = buildSplitSentenceOption(sent);
+          pushIssue({
+            category: "long",
+            start: m.index + leading,
+            end: m.index + leading + sent.length,
+            excerpt: sent.length > 70 ? sent.slice(0, 67) + "..." : sent,
+            title: `Long sentence (${wc}w)`,
+            message: splitRewrite
+              ? "Try splitting at the clause boundary for cleaner pacing."
+              : `Exceeds your ${cfg.label} target of ${cfg.maxSentWords} words. Consider splitting.`,
+            replacement: splitRewrite,
+            rewriteOptions: splitRewrite ? [{ label: "Split into 2 sentences", text: splitRewrite }] : [],
+            safe: false
+          });
+        }
+      }
+
+      // 9. Echoes / Repeated Words inside ~120-word window
+      if (cfg.checkEcho) {
+        const tokens = [];
+        const echoWordRe = /\b[A-Za-z]{5,}\b/g;
+        while ((m = echoWordRe.exec(text)) !== null) {
+          const lower = m[0].toLowerCase();
+          if (ECHO_STOPWORDS.has(lower)) continue;
+          tokens.push({ word: m[0], lower, start: m.index, end: m.index + m[0].length });
+        }
+        const flaggedWords = new Set();
+        for (let i = 0; i < tokens.length; i++) {
+          const t = tokens[i];
+          if (flaggedWords.has(t.lower)) continue;
+          let count = 1;
+          for (let j = i + 1; j < tokens.length && tokens[j].start - t.start < 850; j++) {
+            if (tokens[j].lower === t.lower) {
+              count++;
+              if (count === 3) {
+                flaggedWords.add(t.lower);
+                const echoOpts = buildEchoOptions(tokens[j].word);
+                pushIssue({
+                  category: "echo",
+                  start: tokens[j].start,
+                  end: tokens[j].end,
+                  excerpt: tokens[j].word,
+                  title: "Word echo",
+                  message: echoOpts.length
+                    ? `"${t.lower}" repeats 3+ times nearby. Pick a fresher synonym:`
+                    : `"${t.lower}" appears 3+ times in close proximity. Consider varying your word choice.`,
+                  replacement: echoOpts[0] ? echoOpts[0].text : null,
+                  rewriteOptions: echoOpts,
+                  safe: false
+                });
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // Cap displayed issues on colossal single chapters to keep UI snappy
+      issues.sort((a, b) => a.start - b.start);
+      return issues.slice(0, 350);
+    }
+
+    function findChapterMarkersInText(text, chapterId) {
+      if (!text || text.length < 15) return [];
+      const markerRe = /(?:^|\n)[ \t]*((?:chapter|episode|part|act|scene|prologue|epilogue|interlude)(?:\s+(?:[ivxlcdm]+|\d+|one|two|three|four|five|six|seven|eight|nine|ten))?(?:\s*[:.\—–-][^\n]{0,60})?)[ \t]*(?=\n|$)/gi;
+      const results = [];
+      let m;
+      while ((m = markerRe.exec(text)) !== null) {
+        const heading = m[1].trim();
+        const leadingNl = m[0].startsWith("\n") ? 1 : 0;
+        const start = m.index + leadingNl;
+        if (start < 5) continue;
+        if (/^(?:chapter|episode|part|act|scene)\s+(?:of|is|was|had|in|to|for|that|which|from|with)\b/i.test(heading)) continue;
+        const key = `${chapterId}:${heading.toLowerCase()}`;
+        if (state.ignoredMarkers && state.ignoredMarkers[key]) continue;
+        results.push({ heading, start, end: start + heading.length, key });
+      }
+      return results;
+    }
+
+    function updateChapterDetectBanner() {
+      const banner = document.getElementById("chapterDetectBanner");
+      if (!banner) return;
+      const ch = getActiveChapter();
+      if (!ch) { banner.classList.add("hidden"); return; }
+
+      const markers = findChapterMarkersInText(ch.content, ch.id);
+      if (markers.length === 0) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      const first = markers[0];
+      document.getElementById("detectMarkerTitle").textContent = `"${first.heading}"`;
+      const moreEl = document.getElementById("detectMarkerMore");
+      const splitAllBtn = document.getElementById("detectSplitAllBtn");
+      if (markers.length > 1) {
+        moreEl.textContent = `+${markers.length - 1} more`;
+        moreEl.classList.remove("hidden");
+        splitAllBtn.textContent = `Split All (${markers.length})`;
+        splitAllBtn.classList.remove("hidden");
+      } else {
+        moreEl.classList.add("hidden");
+        splitAllBtn.classList.add("hidden");
+      }
+      banner.classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function splitAtDetectedMarker(splitAll = false) {
+      const ch = getActiveChapter();
+      if (!ch) return;
+      const markers = findChapterMarkersInText(ch.content, ch.id);
+      if (markers.length === 0) return;
+
+      pushUndoSnapshot(ch);
+      const orig = ch.content;
+      const chIdx = state.chapters.findIndex(c => c.id === ch.id);
+
+      if (!splitAll || markers.length === 1) {
+        const m = markers[0];
+        ch.content = orig.slice(0, m.start).trim();
+        const newCh = {
+          id: "ch-" + Date.now(),
+          title: m.heading,
+          content: orig.slice(m.end).trim()
+        };
+        state.chapters.splice(chIdx + 1, 0, newCh);
+        state.activeChapterId = newCh.id;
+        showToast(`Created new chapter: ${m.heading}`);
+      } else {
+        ch.content = orig.slice(0, markers[0].start).trim();
+        const newChapters = markers.map((cur, idx) => {
+          const segEnd = idx + 1 < markers.length ? markers[idx + 1].start : orig.length;
+          return {
+            id: `ch-${Date.now()}-${idx}`,
+            title: cur.heading,
+            content: orig.slice(cur.end, segEnd).trim()
+          };
+        });
+        state.chapters.splice(chIdx + 1, 0, ...newChapters);
+        state.activeChapterId = newChapters[0].id;
+        showToast(`Split into ${newChapters.length} new chapters`);
+      }
+
+      syncChapterUI();
+      saveState();
+      refreshActiveAnalysis();
+    }
+
+    function dismissDetectedMarker() {
+      const ch = getActiveChapter();
+      if (!ch) return;
+      const markers = findChapterMarkersInText(ch.content, ch.id);
+      if (markers.length === 0) return;
+      if (!state.ignoredMarkers) state.ignoredMarkers = {};
+      state.ignoredMarkers[markers[0].key] = true;
+      updateChapterDetectBanner();
+    }
+
+    function refreshActiveAnalysis() {
+      const ch = getActiveChapter();
+      if (!ch) return;
+      activeIssues = analyzeText(ch.content, state.preset, ch.id);
+      state.chapterIssuesCache[ch.id] = activeIssues;
+      renderStatsBar(ch);
+      renderCategoryFilters();
+      renderSuggestions();
+      if (state.mode === "review") renderReviewPane(ch);
+      renderChapterList();
+      updateBadges();
+      updateChapterDetectBanner();
+    }
+
+    function updateBadges() {
+      const count = activeIssues.length;
+      document.getElementById("issueCountPill").textContent = String(count);
+      document.getElementById("mobileIssueBadge").textContent = String(count);
+      const safeCount = activeIssues.filter(i => i.safe && i.replacement !== null).length;
+      document.getElementById("safeFixCount").textContent = String(safeCount);
+
+      const ch = getActiveChapter();
+      const wc = Math.max(1, countWords(ch.content));
+      const density = (count / wc) * 100;
+      const score = Math.max(18, Math.min(100, Math.round(100 - density * 4.5)));
+      document.getElementById("polishScoreText").textContent = `${score} / 100`;
+      const bar = document.getElementById("polishScoreBar");
+      bar.style.width = `${score}%`;
+      bar.style.background = score >= 82 ? "#1f5f5b" : score >= 62 ? "#d97706" : "#e11d48";
+    }
+
+    // =========================================================================
+    // Rendering Functions
+    // =========================================================================
+    function renderStatsBar(ch) {
+      const r = computeReadability(ch.content);
+      document.getElementById("chWords").textContent = r.words.toLocaleString();
+      document.getElementById("chReadTime").textContent = `${r.readMin} min`;
+      document.getElementById("chGrade").textContent = r.grade.toFixed(1);
+      document.getElementById("chAvgSent").textContent = r.avgSent.toFixed(1);
+      document.getElementById("chDialogue").textContent = `${r.dialoguePct}%`;
+
+      let totalWords = 0;
+      for (const c of state.chapters) totalWords += countWords(c.content);
+      const totalMins = Math.max(1, Math.round(totalWords / 240));
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      document.getElementById("totalWordsStat").textContent = totalWords.toLocaleString();
+      document.getElementById("totalReadStat").textContent = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+      document.getElementById("bookTitleHeader").textContent = state.bookTitle;
+    }
+
+    function renderChapterList() {
+      const list = document.getElementById("chapterList");
+      const query = (document.getElementById("chapterSearchInput").value || "").trim().toLowerCase();
+      const filtered = state.chapters.filter(c => !query || c.title.toLowerCase().includes(query));
+
+      list.innerHTML = filtered.map(c => {
+        const isActive = c.id === state.activeChapterId;
+        const wc = countWords(c.content);
+        const cached = state.chapterIssuesCache[c.id];
+        const issueBadge = cached
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full ${cached.length === 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-black/5 dark:bg-white/10 text-muted'}">${cached.length}</span>`
+          : "";
+
+        return `
+          <div data-ch-id="${escHtml(c.id)}" class="group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg cursor-pointer transition ${isActive ? 'badge-accent font-semibold' : 'hover:bg-black/5 dark:hover:bg-white/5'}">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs truncate">${escHtml(c.title || "Untitled Chapter")}</div>
+              <div class="text-[10px] ${isActive ? 'opacity-80' : 'text-muted'} mt-0.5">${wc.toLocaleString()} words</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${issueBadge}
+              ${state.chapters.length > 1 ? `<button data-del-ch="${escHtml(c.id)}" class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-rose-500/20 text-rose-600 transition" title="Delete chapter"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-ch-id]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-del-ch]")) return;
+          switchChapter(el.getAttribute("data-ch-id"));
+        });
+      });
+
+      list.querySelectorAll("[data-del-ch]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteChapter(btn.getAttribute("data-del-ch"));
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderReviewPane(ch) {
+      const pane = document.getElementById("reviewPane");
+      const text = ch.content || "";
+      if (!text.trim()) {
+        pane.innerHTML = `<p class="text-muted italic">This chapter is empty. Switch to Write mode or upload a book draft to begin editing.</p>`;
+        return;
+      }
+
+      // Build non-overlapping highlights prioritizing specific fixes over long-sentence spans
+      const priority = { grammar: 1, wordiness: 2, adverb: 3, passive: 4, filter: 5, echo: 6, long: 7 };
+      const filtered = state.filterCategory === "all"
+        ? activeIssues
+        : activeIssues.filter(i => i.category === state.filterCategory);
+
+      const ordered = [...filtered].sort((a, b) => {
+        if (priority[a.category] !== priority[b.category]) return priority[a.category] - priority[b.category];
+        return a.start - b.start;
+      });
+
+      const accepted = [];
+      for (const issue of ordered) {
+        if (issue.start < 0 || issue.end > text.length || issue.end <= issue.start) continue;
+        // Skip overlaps (avoid nesting giant long-sentence spans over tiny fixes)
+        let overlaps = false;
+        for (const a of accepted) {
+          if (issue.start < a.end && issue.end > a.start) { overlaps = true; break; }
+        }
+        if (!overlaps) accepted.push(issue);
+      }
+
+      accepted.sort((a, b) => a.start - b.start);
+
+      let html = "";
+      let cursor = 0;
+      for (const issue of accepted) {
+        if (issue.start > cursor) {
+          html += escHtml(text.slice(cursor, issue.start));
+        }
+        const meta = CATEGORY_META[issue.category];
+        const activeCls = issue.id === state.selectedIssueId ? " active-hl" : "";
+        html += `<mark class="issue-hl ${meta.cls}${activeCls}" data-issue-id="${escHtml(issue.id)}" title="${escHtml(issue.title)}: ${escHtml(issue.message)}">${escHtml(text.slice(issue.start, issue.end))}</mark>`;
+        cursor = issue.end;
+      }
+      if (cursor < text.length) html += escHtml(text.slice(cursor));
+
+      // Apply Story Bible jump-to-sentence highlight if targeting this chapter
+      const jh = state.storyBible.jumpHighlight;
+      if (jh && jh.chapterId === ch.id && jh.sentence) {
+        const needle = escHtml(jh.sentence.slice(0, 60));
+        const idx = html.indexOf(needle);
+        if (idx !== -1) {
+          const endIdx = html.indexOf(escHtml(jh.sentence.slice(-12)), idx);
+          const wrapEnd = endIdx !== -1 ? endIdx + escHtml(jh.sentence.slice(-12)).length : idx + needle.length;
+          html = html.slice(0, idx) + `<mark class="story-jump-hl" id="activeStoryJumpMark">` + html.slice(idx, wrapEnd) + `</mark>` + html.slice(wrapEnd);
+        }
+      }
+
+      pane.innerHTML = html;
+      pane.querySelectorAll("mark[data-issue-id]").forEach(mark => {
+        mark.addEventListener("click", () => {
+          const id = mark.getAttribute("data-issue-id");
+          selectIssue(id, true);
+        });
+      });
+    }
+
+    function renderCategoryFilters() {
+      const container = document.getElementById("categoryFilters");
+      const counts = { all: activeIssues.length };
+      for (const key of Object.keys(CATEGORY_META)) counts[key] = 0;
+      for (const i of activeIssues) counts[i.category] = (counts[i.category] || 0) + 1;
+
+      const pills = [{ key: "all", label: "All" }];
+      for (const [key, meta] of Object.entries(CATEGORY_META)) {
+        if (counts[key] > 0) pills.push({ key, label: meta.label });
+      }
+
+      container.innerHTML = pills.map(p => {
+        const active = state.filterCategory === p.key;
+        return `<button data-cat="${p.key}" class="shrink-0 whitespace-nowrap text-[11px] px-2.5 py-0.5 rounded-full border transition font-medium ${active ? 'btn-accent border-transparent shadow-xs' : 'border-soft text-muted hover:text-inherit hover:bg-black/5 dark:hover:bg-white/10'}">${p.label} <span class="opacity-75 ml-0.5">${counts[p.key]}</span></button>`;
+      }).join("");
+
+      container.querySelectorAll("[data-cat]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.filterCategory = btn.getAttribute("data-cat");
+          renderCategoryFilters();
+          renderSuggestions();
+          if (state.mode === "review") renderReviewPane(getActiveChapter());
+        });
+      });
+    }
+
+    function renderSuggestions() {
+      const list = document.getElementById("suggestionsList");
+      const ch = getActiveChapter();
+      const dismissedCount = Object.keys(state.dismissed[ch.id] || {}).length;
+      document.getElementById("dismissedCountText").textContent = `${dismissedCount} dismissed`;
+      document.getElementById("restoreDismissedBtn").classList.toggle("hidden", dismissedCount === 0);
+
+      const items = state.filterCategory === "all"
+        ? activeIssues
+        : activeIssues.filter(i => i.category === state.filterCategory);
+
+      if (items.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-10 px-4">
+            <div class="w-10 h-10 mx-auto mb-2 rounded-full badge-accent flex items-center justify-center">
+              <i data-lucide="check" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold">Looking sharp!</p>
+            <p class="text-xs text-muted mt-1">No issues detected in this view.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      list.innerHTML = items.map(issue => {
+        const meta = CATEGORY_META[issue.category];
+        const isSelected = issue.id === state.selectedIssueId;
+        const opts = (issue.rewriteOptions && issue.rewriteOptions.length > 0)
+          ? issue.rewriteOptions
+          : (issue.replacement !== null && issue.replacement !== undefined
+            ? [{ label: issue.replacement === "" ? "Cut word" : `Replace: "${issue.replacement}"`, text: issue.replacement }]
+            : []);
+
+        const optsHtml = opts.map((opt, idx) =>
+          `<button data-apply-id="${escHtml(issue.id)}" data-opt-idx="${idx}" class="${idx === 0 ? 'btn-accent' : 'border border-soft hover:bg-black/5 dark:hover:bg-white/10'} text-[11px] px-2 py-1 rounded-md font-medium hover:opacity-90 transition text-left break-words max-w-full">${escHtml(opt.label)}</button>`
+        ).join("");
+
+        return `
+          <div data-card-id="${escHtml(issue.id)}" class="p-3 rounded-xl border transition cursor-pointer shadow-xs ${isSelected ? 'border-teal-600 ring-1 ring-teal-600 bg-black/[0.02] dark:bg-white/[0.04]' : 'border-soft hover:border-stone-400/60 dark:hover:border-stone-500/60'}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
+              <span class="text-[11px] text-muted font-medium truncate">${escHtml(issue.title)}</span>
+            </div>
+            <div class="text-xs font-serif-prose px-2 py-1 rounded bg-black/[0.03] dark:bg-white/[0.04] mb-1.5 break-words">"${escHtml(issue.excerpt)}"</div>
+            <p class="text-[11px] text-muted leading-relaxed mb-2">${escHtml(issue.message)}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${optsHtml}
+              <button data-custom-rw="${escHtml(issue.id)}" class="text-[11px] px-2 py-1 rounded-md border border-soft hover:bg-black/5 dark:hover:bg-white/10 transition flex items-center gap-1" title="Edit or write a custom rewrite">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+                Edit
+              </button>
+              <button data-dismiss-id="${escHtml(issue.id)}" class="text-[11px] px-2 py-1 rounded-md text-muted hover:text-inherit hover:bg-black/5 dark:hover:bg-white/10 transition">Dismiss</button>
+            </div>
+            <div data-custom-box="${escHtml(issue.id)}" class="hidden mt-2 pt-2 border-t border-soft space-y-1.5">
+              <input data-custom-input="${escHtml(issue.id)}" type="text" class="w-full text-xs font-serif-prose px-2 py-1.5 rounded-md border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" value="${escHtml(opts[0] && opts[0].text ? opts[0].text : issue.excerpt)}" />
+              <div class="flex justify-end gap-1.5">
+                <button data-cancel-custom="${escHtml(issue.id)}" class="text-[10px] px-2 py-1 rounded border border-soft">Cancel</button>
+                <button data-save-custom="${escHtml(issue.id)}" class="btn-accent text-[10px] px-2.5 py-1 rounded font-semibold">Apply Rewrite</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll("[data-card-id]").forEach(card => {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button") || e.target.closest("input")) return;
+          selectIssue(card.getAttribute("data-card-id"), false);
+        });
+      });
+
+      list.querySelectorAll("[data-apply-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-opt-idx") || 0);
+          applyIssueFix(btn.getAttribute("data-apply-id"), idx);
+        });
+      });
+
+      list.querySelectorAll("[data-custom-rw]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-custom-rw");
+          const box = list.querySelector(`[data-custom-box="${CSS.escape(id)}"]`);
+          const inp = list.querySelector(`[data-custom-input="${CSS.escape(id)}"]`);
+          if (box) {
+            box.classList.toggle("hidden");
+            if (!box.classList.contains("hidden") && inp) inp.focus();
+          }
+        });
+      });
+
+      list.querySelectorAll("[data-cancel-custom]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-cancel-custom");
+          const box = list.querySelector(`[data-custom-box="${CSS.escape(id)}"]`);
+          if (box) box.classList.add("hidden");
+        });
+      });
+
+      list.querySelectorAll("[data-save-custom]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-save-custom");
+          const inp = list.querySelector(`[data-custom-input="${CSS.escape(id)}"]`);
+          if (inp) applyCustomRewrite(id, inp.value);
+        });
+      });
+
+      list.querySelectorAll("[data-dismiss-id]").forEach(btn => {
+        btn.addEventListener("click", () => dismissIssue(btn.getAttribute("data-dismiss-id")));
+      });
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // Editing Actions
+    // =========================================================================
+    function selectIssue(id, scrollCard) {
+      state.selectedIssueId = id;
+      renderSuggestions();
+      if (state.mode === "review") {
+        renderReviewPane(getActiveChapter());
+        if (!scrollCard) {
+          const mark = document.querySelector(`mark[data-issue-id="${CSS.escape(id)}"]`);
+          if (mark) mark.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+      if (scrollCard) {
+        if (!state.rightOpen) toggleRightPanel(true);
+        const card = document.querySelector(`[data-card-id="${CSS.escape(id)}"]`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function applyIssueFix(id, optIdx = 0) {
+      const ch = getActiveChapter();
+      const issue = activeIssues.find(i => i.id === id);
+      if (!ch || !issue) return;
+
+      const opt = (issue.rewriteOptions && issue.rewriteOptions[optIdx]) || null;
+      const replacement = opt ? opt.text : issue.replacement;
+      if (replacement === null || replacement === undefined) return;
+
+      pushUndoSnapshot(ch);
+      let start = opt && typeof opt.fullSpanStart === "number" ? opt.fullSpanStart : issue.start;
+      let end = opt && typeof opt.fullSpanEnd === "number" ? opt.fullSpanEnd : issue.end;
+      if (replacement === "" && ch.content[end] === " ") end++;
+
+      ch.content = ch.content.slice(0, start) + replacement + ch.content.slice(end);
+      document.getElementById("writePane").value = ch.content;
+      state.selectedIssueId = null;
+      saveState();
+      refreshActiveAnalysis();
+      showToast("Rewrite applied");
+    }
+
+    function applyCustomRewrite(id, newText) {
+      const ch = getActiveChapter();
+      const issue = activeIssues.find(i => i.id === id);
+      if (!ch || !issue) return;
+      pushUndoSnapshot(ch);
+      ch.content = ch.content.slice(0, issue.start) + newText + ch.content.slice(issue.end);
+      document.getElementById("writePane").value = ch.content;
+      state.selectedIssueId = null;
+      saveState();
+      refreshActiveAnalysis();
+      showToast("Custom rewrite applied");
+    }
+
+    function dismissIssue(id) {
+      const ch = getActiveChapter();
+      if (!state.dismissed[ch.id]) state.dismissed[ch.id] = {};
+      state.dismissed[ch.id][id] = true;
+      if (state.selectedIssueId === id) state.selectedIssueId = null;
+      saveState();
+      refreshActiveAnalysis();
+    }
+
+    function autoFixSafe() {
+      const ch = getActiveChapter();
+      const safeIssues = activeIssues
+        .filter(i => i.safe && i.replacement !== null && i.replacement !== undefined)
+        .sort((a, b) => b.start - a.start); // Reverse order preserves offsets
+
+      if (safeIssues.length === 0) {
+        showToast("No safe auto-fixes left in this chapter");
+        return;
+      }
+
+      pushUndoSnapshot(ch);
+      let text = ch.content;
+      let applied = 0;
+      let lastStart = Infinity;
+      for (const issue of safeIssues) {
+        if (issue.end > lastStart) continue;
+        text = text.slice(0, issue.start) + issue.replacement + text.slice(issue.end);
+        lastStart = issue.start;
+        applied++;
+      }
+
+      ch.content = text;
+      document.getElementById("writePane").value = text;
+      state.selectedIssueId = null;
+      saveState();
+      refreshActiveAnalysis();
+      showToast(`Applied ${applied} safe edit${applied === 1 ? "" : "s"}`);
+    }
+
+    function performUndo() {
+      const snap = state.undoStack.pop();
+      if (!snap) return;
+      const ch = state.chapters.find(c => c.id === snap.chapterId);
+      if (ch) {
+        ch.title = snap.title;
+        ch.content = snap.content;
+        state.activeChapterId = ch.id;
+        syncChapterUI();
+        saveState();
+        refreshActiveAnalysis();
+        showToast("Undid last change");
+      }
+      updateUndoButton();
+    }
+
+    function switchChapter(id) {
+      state.activeChapterId = id;
+      state.selectedIssueId = null;
+      syncChapterUI();
+      saveState();
+      refreshActiveAnalysis();
+      document.getElementById("editorScroll").scrollTop = 0;
+      if (window.innerWidth < 1024) toggleLeftPanel(false);
+    }
+
+    function syncChapterUI() {
+      const ch = getActiveChapter();
+      document.getElementById("chapterTitleInput").value = ch.title;
+      document.getElementById("writePane").value = ch.content;
+    }
+
+    function addNewChapter() {
+      const num = state.chapters.length + 1;
+      const newCh = {
+        id: "ch-" + Date.now(),
+        title: `Chapter ${num}: Untitled`,
+        content: ""
+      };
+      state.chapters.push(newCh);
+      state.activeChapterId = newCh.id;
+      setMode("write");
+      syncChapterUI();
+      saveState();
+      refreshActiveAnalysis();
+      document.getElementById("chapterTitleInput").focus();
+      showToast("Added new chapter");
+    }
+
+    function deleteChapter(id) {
+      if (state.chapters.length <= 1) return;
+      state.chapters = state.chapters.filter(c => c.id !== id);
+      delete state.chapterIssuesCache[id];
+      delete state.dismissed[id];
+      if (state.activeChapterId === id) {
+        state.activeChapterId = state.chapters[0].id;
+      }
+      syncChapterUI();
+      saveState();
+      refreshActiveAnalysis();
+      showToast("Chapter removed");
+    }
+
+    function splitCurrentChapter() {
+      const ch = getActiveChapter();
+      const text = ch.content;
+      const dividerIdx = text.indexOf("\n---");
+      const midpoint = dividerIdx !== -1 ? dividerIdx : Math.floor(text.length / 2);
+      const breakIdx = dividerIdx !== -1 ? dividerIdx + 4 : text.indexOf("\n\n", midpoint);
+
+      if (breakIdx === -1 || text.length < 120) {
+        showToast("Add more text or a --- divider to split");
+        return;
+      }
+
+      const part1 = text.slice(0, dividerIdx !== -1 ? dividerIdx : breakIdx).trim();
+      const part2 = text.slice(breakIdx).trim();
+      ch.content = part1;
+
+      const idx = state.chapters.findIndex(c => c.id === ch.id);
+      const nextCh = {
+        id: "ch-" + Date.now(),
+        title: `${ch.title} (Part 2)`,
+        content: part2
+      };
+      state.chapters.splice(idx + 1, 0, nextCh);
+      syncChapterUI();
+      saveState();
+      refreshActiveAnalysis();
+      showToast("Split into two chapters");
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const reviewBtn = document.getElementById("modeReviewBtn");
+      const writeBtn = document.getElementById("modeWriteBtn");
+      const reviewBtnM = document.getElementById("modeReviewBtnMobile");
+      const writeBtnM = document.getElementById("modeWriteBtnMobile");
+      const reviewPane = document.getElementById("reviewPane");
+      const writePane = document.getElementById("writePane");
+
+      const activeClasses = "seg-active font-semibold";
+      if (mode === "review") {
+        reviewBtn.className = `px-3 py-1 rounded-md text-xs font-medium transition ${activeClasses}`;
+        writeBtn.className = "px-3 py-1 rounded-md text-xs font-medium text-muted transition";
+        reviewBtnM.className = `px-2 py-1 rounded text-[11px] font-medium ${activeClasses}`;
+        writeBtnM.className = "px-2 py-1 rounded text-[11px] font-medium text-muted";
+        reviewPane.classList.remove("hidden");
+        writePane.classList.add("hidden");
+        renderReviewPane(getActiveChapter());
+      } else {
+        writeBtn.className = `px-3 py-1 rounded-md text-xs font-medium transition ${activeClasses}`;
+        reviewBtn.className = "px-3 py-1 rounded-md text-xs font-medium text-muted transition";
+        writeBtnM.className = `px-2 py-1 rounded text-[11px] font-medium ${activeClasses}`;
+        reviewBtnM.className = "px-2 py-1 rounded text-[11px] font-medium text-muted";
+        writePane.classList.remove("hidden");
+        reviewPane.classList.add("hidden");
+        writePane.value = getActiveChapter().content;
+      }
+    }
+
+    // =========================================================================
+    // Large Book Draft Parser & File Upload
+    // =========================================================================
+    function parseBookIntoChapters(rawText, fileName) {
+      let cleanText = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      // Strip HTML tags cleanly if user uploads .html
+      if (/\.html?$/i.test(fileName)) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = cleanText;
+        cleanText = (tmp.innerText || tmp.textContent || "").trim();
+      }
+
+      const chapterHeadingRe = /^(?:#{1,2}\s+.+|(?:chapter|episode|part|act|scene|book|prologue|epilogue|interlude)\s*(?:[ivxlcdm0-9]+|one|two|three|four|five|six|seven|eight|nine|ten)?[:.\s—–-]*.*)$/gim;
+      const matches = [];
+      let m;
+      while ((m = chapterHeadingRe.exec(cleanText)) !== null) {
+        const line = m[0].trim();
+        if (line.length <= 90 && (line.startsWith("#") || /^(chapter|episode|part|act|scene|prologue|epilogue|interlude)\b/i.test(line))) {
+          matches.push({ index: m.index, title: line.replace(/^#{1,2}\s+/, "").trim(), length: m[0].length });
+        }
+      }
+
+      const chapters = [];
+      if (matches.length >= 2) {
+        // Optional front matter before first heading
+        const pre = cleanText.slice(0, matches[0].index).trim();
+        if (countWords(pre) > 20) {
+          chapters.push({ id: "ch-up-0", title: "Opening / Front Matter", content: pre });
+        }
+        for (let i = 0; i < matches.length; i++) {
+          const start = matches[i].index + matches[i].length;
+          const end = i + 1 < matches.length ? matches[i + 1].index : cleanText.length;
+          const body = cleanText.slice(start, end).trim();
+          if (body.length > 0 || matches[i].title) {
+            chapters.push({
+              id: `ch-up-${i + 1}-${Date.now()}`,
+              title: matches[i].title || `Chapter ${i + 1}`,
+              content: body
+            });
+          }
+        }
+      } else {
+        // No clear chapter headings — chunk very large manuscripts into ~2,800 word sections
+        const totalWords = countWords(cleanText);
+        if (totalWords > 3500) {
+          const paras = cleanText.split(/\n{2,}/);
+          let buf = [];
+          let bufWords = 0;
+          let secNum = 1;
+          for (const p of paras) {
+            const pw = countWords(p);
+            if (bufWords > 0 && bufWords + pw > 2800) {
+              chapters.push({
+                id: `ch-chunk-${secNum}-${Date.now()}`,
+                title: `Section ${secNum}`,
+                content: buf.join("\n\n").trim()
+              });
+              buf = [];
+              bufWords = 0;
+              secNum++;
+            }
+            buf.push(p);
+            bufWords += pw;
+          }
+          if (buf.length > 0) {
+            chapters.push({
+              id: `ch-chunk-${secNum}-${Date.now()}`,
+              title: `Section ${secNum}`,
+              content: buf.join("\n\n").trim()
+            });
+          }
+        } else {
+          chapters.push({
+            id: `ch-single-${Date.now()}`,
+            title: fileName.replace(/\.[^.]+$/, ""),
+            content: cleanText.trim()
+          });
+        }
+      }
+
+      return chapters;
+    }
+
+    function handleFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target.result || "");
+        const parsed = parseBookIntoChapters(text, file.name);
+        if (parsed.length === 0) {
+          showToast("That file appears to be empty");
+          return;
+        }
+        const newTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+        const tw = parsed.reduce((sum, c) => sum + countWords(c.content), 0);
+        if (state.uploadAsSequel) {
+          state.uploadAsSequel = false;
+          addSequelBook(newTitle, parsed);
+          showToast(`Imported sequel "${newTitle}" (${tw.toLocaleString()} words)`);
+          return;
+        }
+        state.bookTitle = newTitle;
+        state.chapters = parsed;
+        state.activeChapterId = parsed[0].id;
+        state.dismissed = {};
+        state.undoStack = [];
+        state.chapterIssuesCache = {};
+        state.storyBible.jumpHighlight = null;
+        state.selectedIssueId = null;
+        updateUndoButton();
+        renderBookSwitcher();
+        syncChapterUI();
+        saveState();
+        refreshActiveAnalysis();
+        updateContradictionBadge();
+        if (state.storyBible.open) renderStoryBible();
+        showToast(`Loaded ${tw.toLocaleString()} words across ${parsed.length} chapter${parsed.length === 1 ? "" : "s"}`);
+      };
+      reader.onerror = () => showToast("Could not read file");
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // Book-wide Scan & Analytics Modal
+    // =========================================================================
+    function scanEntireBook(openModal = false) {
+      let totalWords = 0;
+      let totalIssues = 0;
+      let gradeSum = 0;
+      const labels = [];
+      const wordSeries = [];
+      const issueSeries = [];
+      const rowsHtml = [];
+
+      for (const ch of state.chapters) {
+        const issues = analyzeText(ch.content, state.preset, ch.id);
+        state.chapterIssuesCache[ch.id] = issues;
+        const r = computeReadability(ch.content);
+        totalWords += r.words;
+        totalIssues += issues.length;
+        gradeSum += r.grade;
+
+        const shortTitle = ch.title.length > 18 ? ch.title.slice(0, 16) + "…" : ch.title;
+        labels.push(shortTitle);
+        wordSeries.push(r.words);
+        issueSeries.push(issues.length);
+
+        rowsHtml.push(`
+          <tr class="border-b border-soft last:border-b-0">
+            <td class="py-2 pr-3 font-medium">${escHtml(ch.title)}</td>
+            <td class="py-2 px-3 text-right">${r.words.toLocaleString()}</td>
+            <td class="py-2 px-3 text-right">${r.grade.toFixed(1)}</td>
+            <td class="py-2 px-3 text-right">${r.avgSent.toFixed(1)}w</td>
+            <td class="py-2 px-3 text-right">${r.dialoguePct}%</td>
+            <td class="py-2 pl-3 text-right font-semibold">${issues.length}</td>
+          </tr>
+        `);
+      }
+
+      renderChapterList();
+
+      if (!openModal) {
+        showToast(`Scanned ${state.chapters.length} chapters — ${totalIssues} total issues`);
+        return;
+      }
+
+      document.getElementById("anChapters").textContent = String(state.chapters.length);
+      document.getElementById("anWords").textContent = totalWords.toLocaleString();
+      document.getElementById("anIssues").textContent = totalIssues.toLocaleString();
+      document.getElementById("anGrade").textContent = (gradeSum / Math.max(1, state.chapters.length)).toFixed(1);
+      document.getElementById("analyticsTableBody").innerHTML = rowsHtml.join("");
+      document.getElementById("analyticsModal").classList.remove("hidden");
+
+      const tickColor = state.dark ? "#a39b8e" : "#686259";
+      const gridColor = state.dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
+
+      if (wordsChartInstance) wordsChartInstance.destroy();
+      wordsChartInstance = new Chart(document.getElementById("wordsChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Words",
+            data: wordSeries,
+            backgroundColor: state.dark ? "#4aa39d" : "#1f5f5b",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor }, beginAtZero: true }
+          }
+        }
+      });
+
+      if (issuesChartInstance) issuesChartInstance.destroy();
+      issuesChartInstance = new Chart(document.getElementById("issuesChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Suggestions",
+            data: issueSeries,
+            backgroundColor: state.dark ? "#f59e0b" : "#d97706",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // Find & Replace
+    // =========================================================================
+    function buildFindRegex() {
+      const needle = document.getElementById("findInput").value;
+      if (!needle) return null;
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = document.getElementById("frWholeWord").checked ? `\\b${escaped}\\b` : escaped;
+      const flags = document.getElementById("frCaseSensitive").checked ? "g" : "gi";
+      return new RegExp(pattern, flags);
+    }
+
+    function countFindMatches() {
+      const re = buildFindRegex();
+      const info = document.getElementById("findMatchInfo");
+      if (!re) { info.textContent = "Enter text to find."; return; }
+      const targets = document.getElementById("frAllChapters").checked ? state.chapters : [getActiveChapter()];
+      let total = 0;
+      for (const ch of targets) {
+        const m = ch.content.match(re);
+        if (m) total += m.length;
+      }
+      info.textContent = `Found ${total} match${total === 1 ? "" : "es"} across ${targets.length} chapter${targets.length === 1 ? "" : "s"}.`;
+    }
+
+    function executeReplaceAll() {
+      const re = buildFindRegex();
+      const replacement = document.getElementById("replaceInput").value;
+      if (!re) return;
+      const targets = document.getElementById("frAllChapters").checked ? state.chapters : [getActiveChapter()];
+      let total = 0;
+
+      if (targets.length === 1) pushUndoSnapshot(targets[0]);
+      for (const ch of targets) {
+        const matches = ch.content.match(re);
+        if (matches && matches.length > 0) {
+          total += matches.length;
+          ch.content = ch.content.replace(re, replacement);
+        }
+      }
+
+      document.getElementById("writePane").value = getActiveChapter().content;
+      saveState();
+      refreshActiveAnalysis();
+      document.getElementById("findMatchInfo").textContent = `Replaced ${total} occurrence${total === 1 ? "" : "s"}.`;
+      showToast(`Replaced ${total} match${total === 1 ? "" : "es"}`);
+    }
+
+    // =========================================================================
+    // Export
+    // =========================================================================
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportBook(fmt) {
+      const title = (document.getElementById("exportTitleInput").value || state.bookTitle).trim();
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "manuscript";
+      const scope = document.querySelector('input[name="exportScope"]:checked').value;
+      const chapters = scope === "current" ? [getActiveChapter()] : state.chapters;
+
+      if (fmt === "md") {
+        const body = `# ${title}\n\n` + chapters.map(c => `## ${c.title}\n\n${c.content.trim()}`).join("\n\n---\n\n");
+        downloadFile(`${slug}.md`, body, "text/markdown;charset=utf-8");
+      } else if (fmt === "txt") {
+        const body = `${title.toUpperCase()}\n${"=".repeat(title.length)}\n\n` + chapters.map(c => `${c.title}\n${"-".repeat(c.title.length)}\n\n${c.content.trim()}`).join("\n\n\n");
+        downloadFile(`${slug}.txt`, body, "text/plain;charset=utf-8");
+      } else {
+        const htmlBody = chapters.map(c => {
+          const paras = c.content.trim().split(/\n{2,}/).map(p => `<p>${escHtml(p).replace(/\n/g, "<br/>")}</p>`).join("\n");
+          return `<section style="page-break-before:auto;margin-bottom:3rem;"><h2>${escHtml(c.title)}</h2>${paras}</section>`;
+        }).join("\n");
+        const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(title)}</title><style>body{font-family:Georgia,serif;max-width:680px;margin:3rem auto;padding:0 1.5rem;line-height:1.8;color:#1c1917;}h1{text-align:center;margin-bottom:2.5rem;}h2{margin-top:2.5rem;font-size:1.35rem;}p{margin:0 0 1.1rem;text-indent:0;}</style></head><body><h1>${escHtml(title)}</h1>${htmlBody}
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body></html>`;
+        downloadFile(`${slug}.html`, doc, "text/html;charset=utf-8");
+      }
+
+      document.getElementById("exportModal").classList.add("hidden");
+      showToast(`Exported ${slug}.${fmt}`);
+    }
+
+    function copyCurrentChapter() {
+      const text = getActiveChapter().content;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Chapter copied")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Chapter copied");
+      } catch (e) {
+        showToast("Copy failed");
+      }
+      ta.remove();
+    }
+
+    // =========================================================================
+    // Panels & Theme
+    // =========================================================================
+    function syncDrawerBackdrop() {
+      const bd = document.getElementById("drawerBackdrop");
+      if (!bd) return;
+      const isMobile = window.innerWidth < 1024;
+      bd.classList.toggle("hidden", !(isMobile && (state.leftOpen || state.rightOpen)));
+    }
+
+    function toggleLeftPanel(force) {
+      const el = document.getElementById("leftSidebar");
+      state.leftOpen = typeof force === "boolean" ? force : !state.leftOpen;
+      if (window.innerWidth < 1024 && state.leftOpen) {
+        state.rightOpen = false;
+        document.getElementById("rightSidebar").classList.add("hidden");
+      }
+      el.classList.toggle("hidden", !state.leftOpen);
+      syncDrawerBackdrop();
+    }
+
+    function toggleRightPanel(force) {
+      const el = document.getElementById("rightSidebar");
+      state.rightOpen = typeof force === "boolean" ? force : !state.rightOpen;
+      if (window.innerWidth < 1024 && state.rightOpen) {
+        state.leftOpen = false;
+        document.getElementById("leftSidebar").classList.add("hidden");
+      }
+      el.classList.toggle("hidden", !state.rightOpen);
+      syncDrawerBackdrop();
+    }
+
+    function syncStoryBibleArrow() {
+      const glyph = document.getElementById("sbArrowGlyph");
+      if (!glyph) return;
+      glyph.textContent = state.storyBible.open ? "›" : "‹";
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle("dark", state.dark);
+      document.body.classList.toggle("dark", state.dark);
+      const label = document.getElementById("themeLabel");
+      const icon = document.getElementById("themeIcon");
+      if (label) label.textContent = state.dark ? "Day" : "Night";
+      if (icon) icon.setAttribute("data-lucide", state.dark ? "sun" : "moon");
+      lucide.createIcons();
+    }
+
+    function applyFont() {
+      const reviewPane = document.getElementById("reviewPane");
+      const writePane = document.getElementById("writePane");
+      const btn = document.getElementById("fontToggleBtn");
+      if (state.font === "serif") {
+        reviewPane.classList.add("font-serif-prose");
+        reviewPane.classList.remove("font-sans-prose");
+        writePane.classList.add("font-serif-prose");
+        writePane.classList.remove("font-sans-prose");
+        btn.textContent = "Serif";
+      } else {
+        reviewPane.classList.add("font-sans-prose");
+        reviewPane.classList.remove("font-serif-prose");
+        writePane.classList.add("font-sans-prose");
+        writePane.classList.remove("font-serif-prose");
+        btn.textContent = "Sans";
+      }
+    }
+
+    // =========================================================================
+    // Rewrite Studio Engine (Paragraph & Whole-Chapter Rewrites)
+    // =========================================================================
+    function setRightTab(tab) {
+      state.rightTab = tab;
+      const sBtn = document.getElementById("tabSuggestionsBtn");
+      const rBtn = document.getElementById("tabRewriteBtn");
+      const sView = document.getElementById("suggestionsView");
+      const rView = document.getElementById("rewriteView");
+      const activeCls = "seg-active font-semibold";
+
+      if (tab === "suggestions") {
+        sBtn.className = `flex-1 py-1 px-2 rounded-md text-xs flex items-center justify-center gap-1.5 transition ${activeCls}`;
+        rBtn.className = "flex-1 py-1 px-2 rounded-md text-xs font-medium text-muted flex items-center justify-center gap-1.5 transition";
+        sView.classList.remove("hidden");
+        rView.classList.add("hidden");
+      } else {
+        rBtn.className = `flex-1 py-1 px-2 rounded-md text-xs flex items-center justify-center gap-1.5 transition ${activeCls}`;
+        sBtn.className = "flex-1 py-1 px-2 rounded-md text-xs font-medium text-muted flex items-center justify-center gap-1.5 transition";
+        rView.classList.remove("hidden");
+        sView.classList.add("hidden");
+      }
+      if (!state.rightOpen) toggleRightPanel(true);
+    }
+
+    function updateRwSourceCount() {
+      const text = document.getElementById("rwSourceInput").value;
+      document.getElementById("rwSourceWords").textContent = `${countWords(text).toLocaleString()} words`;
+    }
+
+    function rewritePassage(input, goal, variant = 0) {
+      let text = input;
+      const changes = [];
+
+      // Always fix obvious double spaces & repeated consecutive words & typos
+      let typoFixes = 0;
+      text = text.replace(/\b([A-Za-z]+)\b/g, (w) => {
+        const lower = w.toLowerCase();
+        if (COMMON_TYPOS[lower]) {
+          typoFixes++;
+          return matchCase(w, COMMON_TYPOS[lower]);
+        }
+        return w;
+      });
+      if (typoFixes) changes.push(`${typoFixes} spelling fix${typoFixes === 1 ? "" : "es"}`);
+
+      text = text.replace(/\b([A-Za-z]+)\s+\1\b/gi, "$1");
+      text = text.replace(/([A-Za-z0-9,.;:!?])  +([A-Za-z0-9"“])/g, "$1 $2");
+
+      if (goal === "tighten" || goal === "punchy") {
+        let wordyCount = 0;
+        for (const rule of WORDINESS_MAP) {
+          const re = new RegExp(rule.pattern.source, "gi");
+          text = text.replace(re, (m) => {
+            wordyCount++;
+            return matchCase(m, rule.replacement);
+          });
+        }
+        if (wordyCount) changes.push(`${wordyCount} wordy phrase${wordyCount === 1 ? "" : "s"} tightened`);
+
+        // Cut weak modifiers
+        let modCount = 0;
+        text = text.replace(/\b(very|really|just|quite|rather|somewhat|literally|actually|totally|completely)\s+/gi, (m) => {
+          modCount++;
+          return "";
+        });
+        if (modCount) changes.push(`${modCount} weak modifier${modCount === 1 ? "" : "s"} cut`);
+      }
+
+      if (goal === "show" || goal === "punchy") {
+        let advCount = 0;
+        for (const [combo, alts] of Object.entries(VERB_ADVERB_REWRITES)) {
+          const re = new RegExp(`\\b${combo.replace(/ /g, "\\s+")}\\b`, "gi");
+          text = text.replace(re, (m) => {
+            advCount++;
+            const pick = alts[variant % alts.length];
+            return matchCase(m, pick);
+          });
+        }
+        if (advCount) changes.push(`${advCount} stronger verb upgrade${advCount === 1 ? "" : "s"}`);
+
+        // Strip common filter intros when followed by a clause
+        let filterCount = 0;
+        text = text.replace(/\b(she|he|they|clara|thomas)\s+(saw|noticed|heard|felt|realized|knew)\s+that\s+/gi, () => {
+          filterCount++;
+          return "";
+        });
+        text = text.replace(/\b(she|he|they|clara|thomas)\s+(saw|noticed|heard|felt)\s+(the|a|an)\s+/gi, (_, __, ___, art) => {
+          filterCount++;
+          return art[0].toUpperCase() + art.slice(1) + " ";
+        });
+        if (filterCount) changes.push(`${filterCount} filter phrase${filterCount === 1 ? "" : "s"} deepened`);
+      }
+
+      if (goal === "punchy") {
+        // Split sentences over 26 words at natural clauses
+        let splitCount = 0;
+        text = text.replace(/[^.!?\n]+[.!?]+/g, (sent) => {
+          if (countWords(sent) > 26) {
+            const split = buildSplitSentenceOption(sent.trim());
+            if (split) {
+              splitCount++;
+              const lead = sent.match(/^\s*/)[0];
+              return lead + split;
+            }
+          }
+          return sent;
+        });
+        if (splitCount) changes.push(`${splitCount} long sentence${splitCount === 1 ? "" : "s"} split`);
+      }
+
+      if (goal === "lyrical") {
+        let upCount = 0;
+        for (const [re, rep] of LYRICAL_UPGRADES) {
+          text = text.replace(re, (m) => {
+            upCount++;
+            return matchCase(m, rep);
+          });
+        }
+        // Swap alternate synonyms on echoed adjectives if variant > 0
+        if (variant % 2 === 1) {
+          text = text.replace(/\b(dark|light|quiet|water|cold|warm)\b/gi, (m) => {
+            const syns = SYNONYM_BANK[m.toLowerCase()];
+            if (!syns) return m;
+            upCount++;
+            return matchCase(m, syns[variant % syns.length]);
+          });
+        }
+        if (upCount) changes.push(`${upCount} diction enhancement${upCount === 1 ? "" : "s"}`);
+      }
+
+      // Clean sentence-start capitalization after cuts
+      text = text.replace(/(^|[.!?]\s+)([a-z])/g, (_, pre, ch) => pre + ch.toUpperCase());
+      text = text.replace(/[ \t]{2,}/g, " ");
+
+      return { text, changes };
+    }
+
+    function runRewriteStudio(nextVariant = false) {
+      const source = document.getElementById("rwSourceInput").value;
+      if (!source.trim()) {
+        showToast("Load a selection or whole chapter first");
+        return;
+      }
+      if (nextVariant) state.rwVariant++;
+      const res = rewritePassage(source, state.rwGoal, state.rwVariant);
+      document.getElementById("rwOutputBox").classList.remove("hidden");
+      document.getElementById("rwOutputText").value = res.text;
+
+      const origWc = countWords(source);
+      const newWc = countWords(res.text);
+      const diff = newWc - origWc;
+      const sign = diff > 0 ? "+" : "";
+      document.getElementById("rwDeltaBadge").textContent = `${origWc}w → ${newWc}w (${sign}${diff})`;
+      document.getElementById("rwChangesSummary").textContent = res.changes.length
+        ? "Changes: " + res.changes.join(" · ")
+        : "Already tight! Try a different goal or tweak manually above.";
+    }
+
+    function applyRewriteStudioOutput() {
+      const ch = getActiveChapter();
+      const source = document.getElementById("rwSourceInput").value;
+      const rewritten = document.getElementById("rwOutputText").value;
+      if (!ch || !rewritten.trim()) return;
+
+      pushUndoSnapshot(ch);
+      if (state.rwSourceMode === "chapter" || source.trim() === ch.content.trim()) {
+        ch.content = rewritten;
+      } else if (ch.content.includes(source.trim())) {
+        ch.content = ch.content.replace(source.trim(), rewritten.trim());
+      } else {
+        showToast("Original passage no longer matches — paste or use Whole Chapter");
+        return;
+      }
+      document.getElementById("writePane").value = ch.content;
+      saveState();
+      refreshActiveAnalysis();
+      showToast("Rewrite applied to chapter");
+    }
+
+    function getCurrentSelectionText() {
+      if (state.mode === "write") {
+        const ta = document.getElementById("writePane");
+        return ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+      }
+      const sel = window.getSelection();
+      return sel ? sel.toString().trim() : "";
+    }
+
+    // =========================================================================
+    // Story Bible Engine: 15-Page Summaries, Characters & Contradiction Spotter
+    // =========================================================================
+    const WORDS_PER_PAGE = 250;
+    const PAGES_PER_BLOCK = 15;
+    const WORDS_PER_BLOCK = WORDS_PER_PAGE * PAGES_PER_BLOCK; // 3,750 words
+
+    function getAllManuscriptSentences(forceScope = null) {
+      syncActiveBookIntoSeries();
+      const scope = forceScope || state.storyBible.scope || "series";
+      const booksToScan = scope === "series" && state.series.length > 1
+        ? state.series
+        : [{ id: state.activeBookId, title: state.bookTitle, chapters: state.chapters }];
+
+      const results = [];
+      for (const book of booksToScan) {
+        const bookLabel = state.series.length > 1
+          ? `Book ${state.series.findIndex(x => x.id === book.id) + 1}`
+          : "";
+        let runningWords = 0;
+        for (const ch of (book.chapters || [])) {
+          const raw = (ch.content || "").match(/[^.!?\n]+[.!?]+/g) || [];
+          for (const s of raw) {
+            const clean = s.trim();
+            const wc = countWords(clean);
+            if (wc < 4) { runningWords += wc; continue; }
+            results.push({
+              bookId: book.id,
+              bookLabel,
+              chapterId: ch.id,
+              chapterTitle: bookLabel ? `[${bookLabel}] ${ch.title}` : ch.title,
+              text: clean,
+              page: Math.floor(runningWords / WORDS_PER_PAGE) + 1,
+              words: wc
+            });
+            runningWords += wc;
+          }
+        }
+      }
+      return results;
+    }
+
+    function build15PageBlocks() {
+      const blocks = [];
+      let blockIdx = 0;
+      let bufWords = 0;
+      let bufChapters = new Set();
+      let bufText = [];
+
+      for (const ch of state.chapters) {
+        const paras = (ch.content || "").split(/\n{2,}/).filter(p => p.trim());
+        for (const p of paras) {
+          const pw = countWords(p);
+          if (bufWords > 0 && bufWords + pw > WORDS_PER_BLOCK) {
+            const startPage = blockIdx * PAGES_PER_BLOCK + 1;
+            const endPage = (blockIdx + 1) * PAGES_PER_BLOCK;
+            blocks.push({
+              key: `p${startPage}-${endPage}`,
+              label: `Pages ${startPage}–${endPage}`,
+              chapters: [...bufChapters],
+              words: bufWords,
+              text: bufText.join("\n\n")
+            });
+            blockIdx++;
+            bufWords = 0;
+            bufChapters = new Set();
+            bufText = [];
+          }
+          bufWords += pw;
+          bufChapters.add(ch.title);
+          bufText.push(p);
+        }
+      }
+
+      if (bufText.length > 0 || blocks.length === 0) {
+        const startPage = blockIdx * PAGES_PER_BLOCK + 1;
+        const endPage = (blockIdx + 1) * PAGES_PER_BLOCK;
+        blocks.push({
+          key: `p${startPage}-${endPage}`,
+          label: `Pages ${startPage}–${endPage}`,
+          chapters: [...bufChapters],
+          words: bufWords,
+          text: bufText.join("\n\n")
+        });
+      }
+
+      return blocks;
+    }
+
+    function autoSummarizeBlock(blockText) {
+      const sentences = (blockText || "").match(/[^.!?\n]+[.!?]+/g) || [];
+      if (sentences.length === 0) return "No narrative text in this 15-page block yet.";
+
+      // Score sentences by action, character names, dialogue, and key plot words
+      const charNames = state.storyBible.characters.map(c => c.name.toLowerCase());
+      const scored = sentences.map((s, idx) => {
+        const clean = s.trim();
+        const lower = clean.toLowerCase();
+        let score = 0;
+        if (idx === 0 || idx === sentences.length - 1) score += 2;
+        if (/[""“”]/.test(clean)) score += 1.5;
+        for (const n of charNames) {
+          if (n && lower.includes(n)) score += 1.5;
+        }
+        if (/\b(discovered|found|secret|revealed|told|remembered|promised|escaped|arrived|died|map|chart|lantern|plan|warning|truth|decision)\b/.test(lower)) score += 2;
+        const wc = countWords(clean);
+        if (wc >= 9 && wc <= 32) score += 1;
+        return { clean, idx, score };
+      });
+
+      const top = scored
+        .sort((a, b) => b.score - a.score)
+        .slice(0, Math.min(4, scored.length))
+        .sort((a, b) => a.idx - b.idx)
+        .map(x => x.clean);
+
+      return top.join(" ");
+    }
+
+    function detectContradictions() {
+      const sentences = getAllManuscriptSentences();
+      const dismissed = state.storyBible.dismissedContradictions || {};
+      const findings = [];
+      const seenKeys = new Set();
+
+      const addFinding = (key, category, topic, summary, sA, sB, severity = "medium") => {
+        if (dismissed[key] || seenKeys.has(key)) return;
+        seenKeys.add(key);
+        findings.push({ key, category, topic, summary, sA, sB, severity });
+      };
+
+      // Semantic groups where differing values near the same topic often signal continuity errors
+      const GROUPS = [
+        { name: "Color / Glow", words: ["amber","emerald","crimson","red","blue","green","black","white","pale","yellow","gold","golden","silver","ivory","grey","gray","brown","purple","violet","orange"] },
+        { name: "Temperature", words: ["cold","ice","freezing","chill","frigid","hot","warm","burning","scorching","boiling","balmy","frosty"] },
+        { name: "Season / Time", words: ["spring","summer","mid-summer","autumn","fall","winter","dawn","morning","noon","afternoon","dusk","midnight","twilight"] },
+        { name: "Material", words: ["brass","iron","steel","wooden","oak","stone","limestone","granite","glass","silver","gold","copper","leather","parchment","vellum"] },
+        { name: "Size", words: ["tiny","small","little","narrow","huge","massive","giant","large","vast","broad","enormous"] },
+        { name: "Weather", words: ["fog","mist","rain","storm","gale","snow","sunny","clear","dry","damp","wet","slick"] }
+      ];
+
+      // 1. Track topic mentions across chapters for contradictory descriptors
+      const topicKeywords = ["lantern","chart","map","reef","cave","paper","ink","bottle","water","air","sky","eyes","hair","coat","door","house","ring","ship","sloop","grandfather","bell","light","glow"];
+      // Include user character names as topics too
+      for (const c of state.storyBible.characters) {
+        if (c.name && c.name.length >= 3) topicKeywords.push(c.name.toLowerCase());
+      }
+      const uniqueTopics = [...new Set(topicKeywords)];
+
+      for (const topic of uniqueTopics) {
+        const re = new RegExp(`\\b${topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        const mentions = sentences.filter(s => re.test(s.text));
+        if (mentions.length < 2) continue;
+
+        for (const group of GROUPS) {
+          const hits = [];
+          for (const s of mentions) {
+            const lower = s.text.toLowerCase();
+            const found = group.words.find(w => new RegExp(`\\b${w}\\b`).test(lower));
+            if (found) hits.push({ s, word: found });
+          }
+          if (hits.length >= 2) {
+            const first = hits[0];
+            const conflict = hits.find(h => h.word !== first.word && (h.s.chapterId !== first.s.chapterId || Math.abs(h.s.page - first.s.page) >= 0));
+            if (conflict && conflict.s.text !== first.s.text) {
+              // Ignore benign synonyms within same temperature family
+              const warmSet = new Set(["hot","warm","burning","scorching","boiling","balmy"]);
+              const coldSet = new Set(["cold","ice","freezing","chill","frigid","frosty"]);
+              if (group.name === "Temperature" && ((warmSet.has(first.word) && warmSet.has(conflict.word)) || (coldSet.has(first.word) && coldSet.has(conflict.word)))) {
+                continue;
+              }
+              const key = `attr:${topic}:${group.name}:${first.word}:${conflict.word}`;
+              addFinding(
+                key,
+                group.name,
+                topic,
+                `"${topic}" is described as "${first.word}" in ${first.s.chapterTitle}, but "${conflict.word}" in ${conflict.s.chapterTitle}.`,
+                first.s,
+                conflict.s,
+                first.s.chapterId === conflict.s.chapterId ? "low" : "medium"
+              );
+            }
+          }
+        }
+
+        // 2. Check differing numbers of years/ages/days tied to the same topic
+        const numHits = [];
+        for (const s of mentions) {
+          const nm = /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|\d+)\s+(years?|months?|days?|hours?|minutes?|weeks?)\b/i.exec(s.text);
+          if (nm) numHits.push({ s, val: `${nm[1].toLowerCase()} ${nm[2].toLowerCase()}` });
+        }
+        if (numHits.length >= 2) {
+          const first = numHits[0];
+          const conflict = numHits.find(h => h.val !== first.val && h.val.split(" ")[1][0] === first.val.split(" ")[1][0]);
+          if (conflict) {
+            const key = `time:${topic}:${first.val}:${conflict.val}`;
+            addFinding(
+              key,
+              "Timeline",
+              topic,
+              `Possible timeline shift for "${topic}": "${first.val}" vs "${conflict.val}".`,
+              first.s,
+              conflict.s,
+              "high"
+            );
+          }
+        }
+      }
+
+      // 3. Character Profile vs Manuscript Trait conflicts (e.g. eye color / hair color)
+      const eyeColors = ["blue","green","brown","hazel","grey","gray","amber","black"];
+      for (const chProfile of state.storyBible.characters) {
+        const blob = `${chProfile.traits || ""} ${chProfile.abilities || ""} ${chProfile.notes || ""}`.toLowerCase();
+        const profileEye = eyeColors.find(c => new RegExp(`\\b${c}\\s+eyes?\\b`).test(blob));
+        if (!profileEye) continue;
+        const cNameTrim = (chProfile.name || "").trim();
+        if (cNameTrim.length < 2) continue;
+        const nameRe = new RegExp(`\\b${cNameTrim.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        for (const s of sentences) {
+          if (!nameRe.test(s.text)) continue;
+          const lower = s.text.toLowerCase();
+          const textEye = eyeColors.find(c => new RegExp(`\\b${c}\\s+eyes?\\b`).test(lower));
+          if (textEye && textEye !== profileEye) {
+            addFinding(
+              `profile-eye:${chProfile.id}:${textEye}`,
+              "Character Trait",
+              chProfile.name,
+              `${chProfile.name}'s profile lists "${profileEye} eyes", but the draft says "${textEye} eyes".`,
+              { chapterId: s.chapterId, chapterTitle: "Character Profile", page: 0, text: `${chProfile.name}: ${chProfile.traits}` },
+              s,
+              "high"
+            );
+          }
+        }
+      }
+
+      return findings;
+    }
+
+    function updateContradictionBadge() {
+      const count = detectContradictions().length;
+      const headerBadge = document.getElementById("sbContradictionBadge");
+      const tabBadge = document.getElementById("sbTabIssueCount");
+      tabBadge.textContent = String(count);
+      headerBadge.textContent = String(count);
+      headerBadge.classList.toggle("hidden", count === 0);
+    }
+
+    function jumpToStorySentence(chapterId, sentence, bookId = null) {
+      if (bookId && bookId !== state.activeBookId) {
+        switchBook(bookId, true);
+      }
+      state.storyBible.jumpHighlight = { bookId: state.activeBookId, chapterId, sentence };
+      state.activeChapterId = chapterId;
+      state.mode = "review";
+      setMode("review");
+      syncChapterUI();
+      refreshActiveAnalysis();
+      setTimeout(() => {
+        const el = document.getElementById("activeStoryJumpMark");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 60);
+      showToast("Jumped to sentence in manuscript");
+    }
+
+    function renderStoryBibleSummaries() {
+      const blocks = build15PageBlocks();
+      const container = document.getElementById("sbSummariesList");
+      const bookIdx = state.series.findIndex(b => b.id === state.activeBookId);
+      const recapBox = document.getElementById("sbSequelRecapBox");
+      if (recapBox) recapBox.classList.toggle("hidden", bookIdx <= 0);
+
+      container.innerHTML = blocks.map(b => {
+        const sKey = `${state.activeBookId}:${b.key}`;
+        const saved = state.storyBible.summaries[sKey] || state.storyBible.summaries[b.key] || "";
+        return `
+          <div class="p-3 rounded-xl border border-soft bg-black/[0.015] dark:bg-white/[0.02] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-xs">${escHtml(b.label)}</span>
+                <span class="text-[10px] text-muted ml-1.5">${b.words.toLocaleString()} words · ${escHtml(b.chapters.slice(0, 2).join(", "))}${b.chapters.length > 2 ? "…" : ""}</span>
+              </div>
+              <button data-gen-block="${escHtml(b.key)}" class="text-[10px] badge-accent px-2 py-0.5 rounded font-semibold hover:opacity-85">Auto-Fill</button>
+            </div>
+            <textarea data-summary-key="${escHtml(sKey)}" rows="3" class="w-full text-xs font-serif-prose border border-soft rounded-lg p-2 bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600 resize-y" placeholder="Key plot beats, twists, and cliffhangers for ${escHtml(b.label)}...">${escHtml(saved)}</textarea>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-gen-block]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rawKey = btn.getAttribute("data-gen-block");
+          const sKey = `${state.activeBookId}:${rawKey}`;
+          const block = blocks.find(x => x.key === rawKey);
+          if (!block) return;
+          const summary = autoSummarizeBlock(block.text);
+          state.storyBible.summaries[sKey] = summary;
+          const ta = container.querySelector(`[data-summary-key="${CSS.escape(sKey)}"]`);
+          if (ta) ta.value = summary;
+          saveState();
+          showToast(`Summarized ${block.label}`);
+        });
+      });
+
+      container.querySelectorAll("[data-summary-key]").forEach(ta => {
+        ta.addEventListener("input", () => {
+          state.storyBible.summaries[ta.getAttribute("data-summary-key")] = ta.value;
+          saveState();
+        });
+      });
+    }
+
+    function renderStoryBibleCharacters() {
+      const container = document.getElementById("sbCharactersList");
+      const allText = state.chapters.map(c => c.content).join(" ");
+      const chars = state.storyBible.characters;
+
+      if (chars.length === 0) {
+        container.innerHTML = `<p class="text-muted text-center py-6">No character profiles yet. Click <strong>Scan Cast</strong> or <strong>Add Profile</strong>.</p>`;
+        return;
+      }
+
+      container.innerHTML = chars.map(c => {
+        const cleanName = (c.name || "").trim();
+        const count = cleanName.length >= 2
+          ? (allText.match(new RegExp(`\\b${cleanName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi")) || []).length
+          : 0;
+        return `
+          <div class="p-3 rounded-xl border border-soft bg-black/[0.015] dark:bg-white/[0.02] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <input data-char-field="name" data-char-id="${escHtml(c.id)}" value="${escHtml(c.name)}" class="font-bold text-xs bg-transparent border-b border-transparent focus:border-teal-600 focus:outline-none w-28 sm:w-36" placeholder="Name" />
+                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-muted shrink-0">${count} mention${count === 1 ? "" : "s"}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button data-char-xref="${escHtml(c.name)}" class="text-[10px] border border-soft px-2 py-0.5 rounded hover:bg-black/5" title="Check all mentions">Cross-ref</button>
+                <button data-char-del="${escHtml(c.id)}" class="p-1 rounded hover:bg-rose-500/20 text-rose-600" title="Remove profile">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </div>
+            <input data-char-field="role" data-char-id="${escHtml(c.id)}" value="${escHtml(c.role || "")}" class="w-full text-[11px] px-2 py-1 rounded border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" placeholder="Role (e.g. Protagonist, Mentor, Antagonist)" />
+            <input data-char-field="traits" data-char-id="${escHtml(c.id)}" value="${escHtml(c.traits || "")}" class="w-full text-[11px] px-2 py-1 rounded border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600" placeholder="Physical traits (e.g. green eyes, scar on left cheek)" />
+            <div class="p-2 rounded-lg border border-purple-400/35 bg-purple-50/40 dark:bg-purple-950/20 space-y-1">
+              <div class="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-purple-800 dark:text-purple-300">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
+                <span>Magical &amp; Special Abilities</span>
+              </div>
+              <textarea data-char-field="abilities" data-char-id="${escHtml(c.id)}" rows="2" class="w-full text-[11px] font-serif-prose px-2 py-1 rounded border border-soft bg-white/70 dark:bg-black/20 focus:outline-none focus:ring-1 focus:ring-purple-500 resize-y" placeholder="List powers, spells, magical items, or special skills used by this character...">${escHtml(c.abilities || "")}</textarea>
+            </div>
+            <textarea data-char-field="notes" data-char-id="${escHtml(c.id)}" rows="2" class="w-full text-[11px] font-serif-prose px-2 py-1 rounded border border-soft bg-transparent focus:outline-none focus:ring-1 focus:ring-teal-600 resize-y" placeholder="Key facts, secrets, arc notes...">${escHtml(c.notes || "")}</textarea>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-char-field]").forEach(el => {
+        el.addEventListener("input", () => {
+          const id = el.getAttribute("data-char-id");
+          const field = el.getAttribute("data-char-field");
+          const obj = state.storyBible.characters.find(x => x.id === id);
+          if (obj) {
+            obj[field] = el.value;
+            saveState();
+            if (field === "traits" || field === "abilities" || field === "notes") updateContradictionBadge();
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-char-xref]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setStoryBibleTab("contradictions");
+          const inp = document.getElementById("sbTopicInput");
+          inp.value = btn.getAttribute("data-char-xref");
+          runTopicCrossReference();
+        });
+      });
+
+      container.querySelectorAll("[data-char-del]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-char-del");
+          state.storyBible.characters = state.storyBible.characters.filter(x => x.id !== id);
+          saveState();
+          renderStoryBibleCharacters();
+          updateContradictionBadge();
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function autoScanCast() {
+      const fullText = state.chapters.map(c => c.content).join("\n\n");
+      const ignore = new Set(["The","And","But","She","Her","His","Him","They","Them","Their","There","Then","When","Where","While","What","With","From","Into","This","That","These","Those","Chapter","Part","Prologue","Epilogue","One","Two","Three","Inside","Every","After","Before","Until","Because","Although","However","Suddenly","Quietly","Islands","Scores","Make","Tell","Keep"]);
+      const counts = {};
+      const re = /(?<![.!?]\s)\b([A-Z][a-z]{2,15})\b/g;
+      let m;
+      while ((m = re.exec(fullText)) !== null) {
+        const name = m[1];
+        if (ignore.has(name)) continue;
+        counts[name] = (counts[name] || 0) + 1;
+      }
+
+      const existingNames = new Set(state.storyBible.characters.map(c => c.name.toLowerCase()));
+      let added = 0;
+      for (const [name, cnt] of Object.entries(counts)) {
+        if (cnt >= 2 && !existingNames.has(name.toLowerCase()) && added < 8) {
+          state.storyBible.characters.push({
+            id: "char-" + Date.now() + "-" + added,
+            name,
+            role: "Detected Character",
+            traits: "",
+            abilities: "",
+            notes: `Auto-detected (${cnt} mentions across draft).`
+          });
+          added++;
+        }
+      }
+      saveState();
+      renderStoryBibleCharacters();
+      showToast(added > 0 ? `Added ${added} new character${added === 1 ? "" : "s"}` : "No new recurring names found");
+    }
+
+    function renderStoryBibleContradictions() {
+      const findings = detectContradictions();
+      const container = document.getElementById("sbContradictionsList");
+      updateContradictionBadge();
+
+      if (findings.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center rounded-xl border border-soft text-muted">No obvious contradictions spotted. Try adding physical traits in <strong>Characters</strong> or searching a topic above.</div>`;
+        return;
+      }
+
+      container.innerHTML = findings.map(f => {
+        const sevCls = f.severity === "high"
+          ? "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200"
+          : "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200";
+        return `
+          <div class="p-3 rounded-xl border border-orange-300/70 dark:border-orange-700/60 bg-orange-50/40 dark:bg-orange-950/20 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${sevCls}">${escHtml(f.category)} · ${escHtml(f.topic)}</span>
+              <button data-sb-dismiss="${escHtml(f.key)}" class="text-[10px] text-muted hover:text-inherit">Mark Intentional</button>
+            </div>
+            <p class="text-[11px] font-medium leading-snug">${escHtml(f.summary)}</p>
+            <div class="space-y-1.5 text-[11px] font-serif-prose">
+              <div class="p-2 rounded bg-white/80 dark:bg-black/25 border border-soft flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-sans text-[10px] font-semibold text-muted">${escHtml(f.sA.chapterTitle)}${f.sA.page ? ` · p.${f.sA.page}` : ""}</div>
+                  <div class="mt-0.5">"${escHtml(f.sA.text)}"</div>
+                </div>
+                ${f.sA.page ? `<button data-jump-bk="${escHtml(f.sA.bookId || state.activeBookId)}" data-jump-ch="${escHtml(f.sA.chapterId)}" data-jump-sent="${escHtml(f.sA.text)}" class="font-sans text-[10px] badge-accent px-2 py-0.5 rounded shrink-0 hover:opacity-85">Jump</button>` : ""}
+              </div>
+              <div class="p-2 rounded bg-white/80 dark:bg-black/25 border border-orange-300/60 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-sans text-[10px] font-semibold text-orange-700 dark:text-orange-300">${escHtml(f.sB.chapterTitle)} · p.${f.sB.page}</div>
+                  <div class="mt-0.5">"${escHtml(f.sB.text)}"</div>
+                </div>
+                <button data-jump-bk="${escHtml(f.sB.bookId || state.activeBookId)}" data-jump-ch="${escHtml(f.sB.chapterId)}" data-jump-sent="${escHtml(f.sB.text)}" class="font-sans text-[10px] btn-accent px-2 py-0.5 rounded shrink-0">Highlight</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-jump-ch]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          jumpToStorySentence(btn.getAttribute("data-jump-ch"), btn.getAttribute("data-jump-sent"), btn.getAttribute("data-jump-bk"));
+        });
+      });
+
+      container.querySelectorAll("[data-sb-dismiss]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.storyBible.dismissedContradictions[btn.getAttribute("data-sb-dismiss")] = true;
+          saveState();
+          renderStoryBibleContradictions();
+        });
+      });
+    }
+
+    function runTopicCrossReference() {
+      const topic = (document.getElementById("sbTopicInput").value || "").trim();
+      const resEl = document.getElementById("sbTopicResults");
+      const clearBtn = document.getElementById("sbTopicClearBtn");
+      if (!topic) {
+        resEl.innerHTML = "";
+        clearBtn.classList.add("hidden");
+        return;
+      }
+      clearBtn.classList.remove("hidden");
+
+      const re = new RegExp(`\\b${topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+      const matches = getAllManuscriptSentences().filter(s => re.test(s.text));
+      if (matches.length === 0) {
+        resEl.innerHTML = `<p class="text-[11px] text-muted py-2">No mentions of "${escHtml(topic)}" found in your manuscript.</p>`;
+        return;
+      }
+
+      // Flag sentences that contain a negation or contrasting descriptor compared to the first mention
+      const negRe = /\b(not|never|no longer|hardly|barely|without)\b/i;
+      const firstNeg = negRe.test(matches[0].text);
+      const safeTopic = topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const hlRe = new RegExp(`(${safeTopic}[A-Za-z]*)`, "gi");
+
+      resEl.innerHTML = matches.map((s, idx) => {
+        const diffNeg = idx > 0 && negRe.test(s.text) !== firstNeg;
+        const textHtml = escHtml(s.text).replace(hlRe, `<mark class="bg-amber-200 dark:bg-amber-700/60 px-0.5 rounded">$1</mark>`);
+        return `
+          <div class="p-2 rounded-lg border ${diffNeg ? 'border-orange-400 bg-orange-50/70 dark:bg-orange-950/30' : 'border-soft bg-white/70 dark:bg-black/20'} flex items-start justify-between gap-2 text-[11px]">
+            <div class="min-w-0 font-serif-prose">
+              <div class="font-sans text-[10px] font-semibold flex items-center gap-1.5 text-muted">
+                <span>${escHtml(s.chapterTitle)} · p.${s.page}</span>
+                ${diffNeg ? '<span class="text-orange-700 dark:text-orange-300 font-bold">· Tone/Negation shift</span>' : ''}
+              </div>
+              <div class="mt-0.5 leading-snug">${textHtml}</div>
+            </div>
+            <button data-xref-bk="${escHtml(s.bookId || state.activeBookId)}" data-xref-ch="${escHtml(s.chapterId)}" data-xref-sent="${escHtml(s.text)}" class="font-sans text-[10px] badge-accent px-2 py-0.5 rounded shrink-0 hover:opacity-85">Highlight</button>
+          </div>
+        `;
+      }).join("");
+
+      resEl.querySelectorAll("[data-xref-ch]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          jumpToStorySentence(btn.getAttribute("data-xref-ch"), btn.getAttribute("data-xref-sent"), btn.getAttribute("data-xref-bk"));
+        });
+      });
+    }
+
+    function setStoryBibleTab(tab) {
+      state.storyBible.tab = tab;
+      document.querySelectorAll(".sb-tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-sb-tab") === tab;
+        btn.className = `sb-tab-btn flex-1 py-1.5 px-2 rounded-lg text-[11px] transition flex items-center justify-center gap-1 ${active ? 'badge-accent font-semibold' : 'font-medium text-muted hover:bg-black/5'}`;
+      });
+      document.getElementById("sbTabSummaries").classList.toggle("hidden", tab !== "summaries");
+      document.getElementById("sbTabCharacters").classList.toggle("hidden", tab !== "characters");
+      document.getElementById("sbTabContradictions").classList.toggle("hidden", tab !== "contradictions");
+      renderStoryBible();
+    }
+
+    function renderStoryBible() {
+      if (state.storyBible.tab === "summaries") renderStoryBibleSummaries();
+      else if (state.storyBible.tab === "characters") renderStoryBibleCharacters();
+      else renderStoryBibleContradictions();
+    }
+
+    function openStoryBible(tab) {
+      const win = document.getElementById("storyBibleWindow");
+      state.storyBible.open = true;
+      state.storyBible.minimized = false;
+      win.classList.remove("hidden", "sb-minimized");
+      if (tab) setStoryBibleTab(tab);
+      else renderStoryBible();
+      syncStoryBibleArrow();
+      lucide.createIcons();
+    }
+
+    function initStoryBibleDragging() {
+      const win = document.getElementById("storyBibleWindow");
+      const handle = document.getElementById("sbDragHandle");
+      let dragging = false, offsetX = 0, offsetY = 0;
+
+      handle.addEventListener("mousedown", (e) => {
+        if (state.storyBible.docked || e.target.closest("button")) return;
+        dragging = true;
+        const rect = win.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        win.style.right = "auto";
+        win.style.bottom = "auto";
+        win.style.left = rect.left + "px";
+        win.style.top = rect.top + "px";
+      });
+
+      document.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        const maxX = Math.max(0, window.innerWidth - win.offsetWidth);
+        const maxY = Math.max(0, window.innerHeight - 48);
+        win.style.left = Math.min(maxX, Math.max(0, e.clientX - offsetX)) + "px";
+        win.style.top = Math.min(maxY, Math.max(0, e.clientY - offsetY)) + "px";
+      });
+
+      document.addEventListener("mouseup", () => { dragging = false; });
+    }
+
+    // =========================================================================
+    // Initialization & Event Wiring
+    // =========================================================================
+    function init() {
+      loadState();
+      if (window.innerWidth < 1024) {
+        state.leftOpen = false;
+        state.rightOpen = false;
+        document.getElementById("leftSidebar").classList.add("hidden");
+        document.getElementById("rightSidebar").classList.add("hidden");
+      }
+
+      document.getElementById("stylePresetSelect").value = state.preset;
+      applyTheme();
+      applyFont();
+      renderBookSwitcher();
+      syncChapterUI();
+      setMode("review");
+      refreshActiveAnalysis();
+      updateUndoButton();
+
+      // Buttons
+      document.getElementById("toggleLeftBtn").addEventListener("click", () => toggleLeftPanel());
+      document.getElementById("toggleRightBtn").addEventListener("click", () => toggleRightPanel());
+      document.getElementById("modeReviewBtn").addEventListener("click", () => setMode("review"));
+      document.getElementById("modeWriteBtn").addEventListener("click", () => setMode("write"));
+      document.getElementById("modeReviewBtnMobile").addEventListener("click", () => setMode("review"));
+      document.getElementById("modeWriteBtnMobile").addEventListener("click", () => setMode("write"));
+
+      document.getElementById("uploadBtn").addEventListener("click", () => document.getElementById("fileInput").click());
+      document.getElementById("fileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) handleFileUpload(e.target.files[0]);
+        e.target.value = "";
+      });
+
+      document.getElementById("stylePresetSelect").addEventListener("change", (e) => {
+        state.preset = e.target.value;
+        saveState();
+        refreshActiveAnalysis();
+        showToast(`Preset: ${STYLE_PRESETS[state.preset].label}`);
+      });
+
+      document.getElementById("fontToggleBtn").addEventListener("click", () => {
+        state.font = state.font === "serif" ? "sans" : "serif";
+        applyFont();
+        saveState();
+      });
+
+      document.getElementById("themeBtn").addEventListener("click", () => {
+        state.dark = !state.dark;
+        applyTheme();
+        saveState();
+      });
+
+      document.getElementById("addChapterBtn").addEventListener("click", addNewChapter);
+      document.getElementById("splitChapterBtn").addEventListener("click", splitCurrentChapter);
+      document.getElementById("detectSplitOneBtn").addEventListener("click", () => splitAtDetectedMarker(false));
+      document.getElementById("detectSplitAllBtn").addEventListener("click", () => splitAtDetectedMarker(true));
+      document.getElementById("detectDismissBtn").addEventListener("click", dismissDetectedMarker);
+      document.getElementById("scanAllBtn").addEventListener("click", () => scanEntireBook(false));
+      document.getElementById("autoFixBtn").addEventListener("click", autoFixSafe);
+      document.getElementById("undoBtn").addEventListener("click", performUndo);
+      document.getElementById("copyChapterBtn").addEventListener("click", copyCurrentChapter);
+
+      document.getElementById("restoreDismissedBtn").addEventListener("click", () => {
+        const ch = getActiveChapter();
+        state.dismissed[ch.id] = {};
+        saveState();
+        refreshActiveAnalysis();
+        showToast("Restored dismissed suggestions");
+      });
+
+      document.getElementById("chapterSearchInput").addEventListener("input", renderChapterList);
+
+      document.getElementById("chapterTitleInput").addEventListener("input", (e) => {
+        getActiveChapter().title = e.target.value;
+        renderChapterList();
+        saveState();
+      });
+
+      document.getElementById("writePane").addEventListener("input", (e) => {
+        getActiveChapter().content = e.target.value;
+        clearTimeout(analyzeTimer);
+        analyzeTimer = setTimeout(() => {
+          saveState();
+          refreshActiveAnalysis();
+        }, 280);
+      });
+
+      // Tools dropdown toggle
+      const toolsBtn = document.getElementById("toolsMenuBtn");
+      const toolsMenu = document.getElementById("toolsMenuDropdown");
+      toolsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toolsMenu.classList.toggle("hidden");
+      });
+      document.addEventListener("click", (e) => {
+        if (!toolsMenu.classList.contains("hidden") && !toolsMenu.contains(e.target) && !toolsBtn.contains(e.target)) {
+          toolsMenu.classList.add("hidden");
+        }
+      });
+
+      // Modals
+      document.getElementById("analyticsBtn").addEventListener("click", () => {
+        toolsMenu.classList.add("hidden");
+        scanEntireBook(true);
+      });
+      document.getElementById("closeAnalyticsBtn").addEventListener("click", () => document.getElementById("analyticsModal").classList.add("hidden"));
+
+      document.getElementById("findReplaceBtn").addEventListener("click", () => {
+        toolsMenu.classList.add("hidden");
+        document.getElementById("findReplaceModal").classList.remove("hidden");
+        document.getElementById("findInput").focus();
+      });
+      document.getElementById("closeFindBtn").addEventListener("click", () => document.getElementById("findReplaceModal").classList.add("hidden"));
+      document.getElementById("previewFindBtn").addEventListener("click", countFindMatches);
+      document.getElementById("execReplaceBtn").addEventListener("click", executeReplaceAll);
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        toolsMenu.classList.add("hidden");
+        document.getElementById("exportTitleInput").value = state.bookTitle;
+        document.getElementById("exportModal").classList.remove("hidden");
+      });
+      document.getElementById("closeExportBtn").addEventListener("click", () => document.getElementById("exportModal").classList.add("hidden"));
+      document.querySelectorAll(".export-fmt-btn").forEach(btn => {
+        btn.addEventListener("click", () => exportBook(btn.getAttribute("data-export-fmt")));
+      });
+
+      // Close modals on backdrop click or Escape
+      ["analyticsModal", "findReplaceModal", "exportModal"].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener("click", (e) => {
+          if (e.target === el) el.classList.add("hidden");
+        });
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          ["analyticsModal", "findReplaceModal", "exportModal"].forEach(id => {
+            document.getElementById(id).classList.add("hidden");
+          });
+        }
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          document.getElementById("findReplaceModal").classList.remove("hidden");
+          document.getElementById("findInput").focus();
+        }
+      });
+
+      // Drag and drop file upload
+      const dropZone = document.getElementById("dropZone");
+      ["dragenter", "dragover"].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add("drop-active");
+        });
+      });
+      ["dragleave", "drop"].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove("drop-active");
+        });
+      });
+      dropZone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      // Rewrite Studio tab & controls
+      document.getElementById("tabSuggestionsBtn").addEventListener("click", () => setRightTab("suggestions"));
+      document.getElementById("tabRewriteBtn").addEventListener("click", () => setRightTab("rewrite"));
+
+      document.getElementById("rwSourceInput").addEventListener("input", () => {
+        state.rwSourceMode = "custom";
+        document.getElementById("rwScopeLabel").textContent = "Custom passage";
+        updateRwSourceCount();
+      });
+
+      document.getElementById("rwLoadSelectionBtn").addEventListener("click", () => {
+        const sel = state.rwSelectionText || getCurrentSelectionText();
+        if (!sel) {
+          showToast("Highlight text in your chapter first");
+          return;
+        }
+        document.getElementById("rwSourceInput").value = sel;
+        state.rwSourceMode = "selection";
+        document.getElementById("rwScopeLabel").textContent = "Selected passage";
+        updateRwSourceCount();
+        runRewriteStudio(false);
+      });
+
+      document.getElementById("rwLoadChapterBtn").addEventListener("click", () => {
+        const ch = getActiveChapter();
+        document.getElementById("rwSourceInput").value = ch.content;
+        state.rwSourceMode = "chapter";
+        document.getElementById("rwScopeLabel").textContent = ch.title;
+        updateRwSourceCount();
+        runRewriteStudio(false);
+      });
+
+      document.querySelectorAll("[data-rw-goal]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.rwGoal = btn.getAttribute("data-rw-goal");
+          document.querySelectorAll("[data-rw-goal]").forEach(b => {
+            const active = b.getAttribute("data-rw-goal") === state.rwGoal;
+            b.className = `rw-goal-btn text-left p-2 rounded-lg border font-medium transition ${active ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-900/25' : 'border-soft hover:bg-black/5 dark:hover:bg-white/5'}`;
+          });
+          if (document.getElementById("rwSourceInput").value.trim()) {
+            runRewriteStudio(false);
+          }
+        });
+      });
+
+      document.getElementById("rwGenerateBtn").addEventListener("click", () => runRewriteStudio(false));
+      document.getElementById("rwVariantBtn").addEventListener("click", () => runRewriteStudio(true));
+      document.getElementById("rwApplyBtn").addEventListener("click", applyRewriteStudioOutput);
+      document.getElementById("rwCopyBtn").addEventListener("click", () => {
+        const txt = document.getElementById("rwOutputText").value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => showToast("Rewrite copied")).catch(() => fallbackCopy(txt));
+        } else {
+          fallbackCopy(txt);
+        }
+      });
+
+      // Floating "Rewrite Selection" pill
+      const floatBtn = document.getElementById("floatingRewriteBtn");
+      document.getElementById("editorScroll").addEventListener("mouseup", (e) => {
+        setTimeout(() => {
+          const selText = getCurrentSelectionText();
+          if (selText && selText.length >= 12) {
+            state.rwSelectionText = selText;
+            floatBtn.style.left = Math.min(window.innerWidth - 170, Math.max(12, e.clientX - 60)) + "px";
+            floatBtn.style.top = Math.max(64, e.clientY - 46) + "px";
+            floatBtn.classList.remove("hidden");
+          } else {
+            floatBtn.classList.add("hidden");
+          }
+        }, 20);
+      });
+
+      floatBtn.addEventListener("click", () => {
+        floatBtn.classList.add("hidden");
+        setRightTab("rewrite");
+        document.getElementById("rwSourceInput").value = state.rwSelectionText;
+        state.rwSourceMode = "selection";
+        document.getElementById("rwScopeLabel").textContent = "Selected passage";
+        updateRwSourceCount();
+        runRewriteStudio(false);
+      });
+
+      // Story Bible window & controls
+      initStoryBibleDragging();
+      updateContradictionBadge();
+
+      document.getElementById("storyBibleBtn").addEventListener("click", () => {
+        const win = document.getElementById("storyBibleWindow");
+        if (state.storyBible.open && !win.classList.contains("hidden")) {
+          state.storyBible.open = false;
+          win.classList.add("hidden");
+          syncStoryBibleArrow();
+        } else {
+          openStoryBible();
+        }
+      });
+
+      document.getElementById("sbCloseBtn").addEventListener("click", () => {
+        state.storyBible.open = false;
+        document.getElementById("storyBibleWindow").classList.add("hidden");
+        syncStoryBibleArrow();
+      });
+
+      document.getElementById("sbArrowToggleBtn").addEventListener("click", () => {
+        const win = document.getElementById("storyBibleWindow");
+        if (state.storyBible.open && !win.classList.contains("hidden")) {
+          state.storyBible.open = false;
+          win.classList.add("hidden");
+          syncStoryBibleArrow();
+        } else {
+          openStoryBible("characters");
+        }
+      });
+
+      document.getElementById("drawerBackdrop").addEventListener("click", () => {
+        toggleLeftPanel(false);
+        toggleRightPanel(false);
+      });
+
+      document.getElementById("sbMinimizeBtn").addEventListener("click", () => {
+        const win = document.getElementById("storyBibleWindow");
+        state.storyBible.minimized = !state.storyBible.minimized;
+        win.classList.toggle("sb-minimized", state.storyBible.minimized);
+      });
+
+      document.getElementById("sbDockBtn").addEventListener("click", () => {
+        const win = document.getElementById("storyBibleWindow");
+        state.storyBible.docked = !state.storyBible.docked;
+        state.storyBible.minimized = false;
+        win.classList.remove("sb-minimized");
+        if (state.storyBible.docked) {
+          win.classList.remove("sb-floating");
+          win.classList.add("sb-docked");
+          win.style.left = "";
+          win.style.top = "";
+          win.style.right = "";
+          win.style.bottom = "";
+        } else {
+          win.classList.remove("sb-docked");
+          win.classList.add("sb-floating");
+        }
+      });
+
+      document.querySelectorAll(".sb-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => setStoryBibleTab(btn.getAttribute("data-sb-tab")));
+      });
+
+      document.getElementById("sbGenAllSummariesBtn").addEventListener("click", () => {
+        const blocks = build15PageBlocks();
+        for (const b of blocks) {
+          state.storyBible.summaries[`${state.activeBookId}:${b.key}`] = autoSummarizeBlock(b.text);
+        }
+        saveState();
+        renderStoryBibleSummaries();
+        showToast(`Generated summaries for ${blocks.length} arc${blocks.length === 1 ? "" : "s"}`);
+      });
+
+      document.getElementById("sbScanCastBtn").addEventListener("click", autoScanCast);
+
+      document.getElementById("sbAddCharBtn").addEventListener("click", () => {
+        state.storyBible.characters.unshift({
+          id: "char-" + Date.now(),
+          name: "New Character",
+          role: "",
+          traits: "",
+          abilities: "",
+          notes: ""
+        });
+        saveState();
+        renderStoryBibleCharacters();
+      });
+
+      // Series & Sequel controls
+      document.getElementById("bookSwitcherSelect").addEventListener("change", (e) => {
+        switchBook(e.target.value);
+      });
+      document.getElementById("addSequelBtn").addEventListener("click", () => addSequelBook());
+      document.getElementById("uploadSequelBtn").addEventListener("click", () => {
+        toolsMenu.classList.add("hidden");
+        state.uploadAsSequel = true;
+        document.getElementById("fileInput").click();
+      });
+
+      document.getElementById("sbPullRecapBtn").addEventListener("click", () => {
+        const idx = state.series.findIndex(b => b.id === state.activeBookId);
+        if (idx <= 0) return;
+        const prevBook = state.series[idx - 1];
+        const prevText = prevBook.chapters.map(c => c.content).join("\n\n");
+        const recap = autoSummarizeBlock(prevText);
+        document.getElementById("sbSequelRecapText").textContent = `${prevBook.title}: ${recap}`;
+        showToast(`Pulled recap from ${prevBook.title}`);
+      });
+
+      const updateScopeButtons = () => {
+        const bkBtn = document.getElementById("sbScopeBookBtn");
+        const srBtn = document.getElementById("sbScopeSeriesBtn");
+        if (state.storyBible.scope === "series") {
+          srBtn.className = "px-2 py-0.5 rounded text-[10px] font-semibold seg-active transition";
+          bkBtn.className = "px-2 py-0.5 rounded text-[10px] font-medium text-muted transition";
+        } else {
+          bkBtn.className = "px-2 py-0.5 rounded text-[10px] font-semibold seg-active transition";
+          srBtn.className = "px-2 py-0.5 rounded text-[10px] font-medium text-muted transition";
+        }
+      };
+      updateScopeButtons();
+      document.getElementById("sbScopeBookBtn").addEventListener("click", () => {
+        state.storyBible.scope = "book";
+        updateScopeButtons();
+        saveState();
+        renderStoryBibleContradictions();
+        if (document.getElementById("sbTopicInput").value.trim()) runTopicCrossReference();
+      });
+      document.getElementById("sbScopeSeriesBtn").addEventListener("click", () => {
+        state.storyBible.scope = "series";
+        updateScopeButtons();
+        saveState();
+        renderStoryBibleContradictions();
+        if (document.getElementById("sbTopicInput").value.trim()) runTopicCrossReference();
+      });
+
+      document.getElementById("sbRunContradictionScanBtn").addEventListener("click", () => {
+        state.storyBible.dismissedContradictions = {};
+        saveState();
+        renderStoryBibleContradictions();
+        showToast("Rescanned entire book for contradictions");
+      });
+
+      document.getElementById("sbTopicSearchBtn").addEventListener("click", runTopicCrossReference);
+      document.getElementById("sbTopicInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") runTopicCrossReference();
+      });
+      document.getElementById("sbTopicClearBtn").addEventListener("click", () => {
+        document.getElementById("sbTopicInput").value = "";
+        state.storyBible.jumpHighlight = null;
+        runTopicCrossReference();
+        if (state.mode === "review") renderReviewPane(getActiveChapter());
+      });
+
+      lucide.createIcons();
+    }
+
+    init();
+  </script>
+</body>
+</html>

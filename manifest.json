@@ -1,0 +1,24 @@
+{
+  "name": "FolioEdit \u2014 Smart Book Editor",
+  "short_name": "FolioEdit",
+  "description": "Mobile-ready book manuscript editor with smart rewrites, Story Bible, 15-page summaries, character abilities, contradiction spotter, and sequel support.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1114",
+  "theme_color": "#1f5f5b",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
